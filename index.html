@@ -66,7 +66,8 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    #print-receipt-area {
+    #print-receipt-area,
+    #print-report-area {
       display: none;
     }
 
@@ -183,12 +184,15 @@
         visibility: visible;
       }
       body.printing-report #print-report-area {
+        display: block !important;
         position: absolute;
         left: 0;
         top: 0;
         width: 100%;
         background: #fff;
-        padding: 12px;
+        color: #000;
+        padding: 16px;
+        font-family: 'Inter', sans-serif;
       }
       .no-print {
         display: none !important;
@@ -351,6 +355,7 @@
   </div>
 
   <div id="print-receipt-area"></div>
+  <div id="print-report-area"></div>
 
   <script>
     const STORAGE_KEY = 'deorange_minimarket_pos_v1';
@@ -482,6 +487,12 @@
     let posSearchQuery = '';
     let opnameExpiryFilter = 'all';
     let customerSearchQuery = '';
+
+    // State Tab & Filter Laporan
+    let reportActiveTab = 'sales'; // 'sales' | 'inventory'
+    let invSearchQuery = '';
+    let invCategoryFilter = 'all';
+    let invStatusFilter = 'all'; // 'all' | 'safe' | 'low' | 'out' | 'expiring'
 
     function loadState() {
       try {
@@ -772,7 +783,7 @@
         purchasing: ['Pembelian (PO) & Supplier', 'Data pemasok dan barang masuk otomatis'],
         shift: ['Shift & Arus Kas', 'Buka/tutup shift, petty cash, kasbon & suntikan modal'],
         customers: ['Pelanggan & Loyalitas', 'Database member, riwayat belanja & poin'],
-        reports: ['Laporan & Analitik', 'Omzet, HPP, laba bersih, fast/slow moving & ekspor'],
+        reports: ['Laporan & Analitik', 'Omzet, HPP, laba bersih, laporan stok & ekspor'],
         settings: ['Pengaturan & User', 'Profil toko, manajemen akun RBAC & backup data']
       };
       document.getElementById('page-title').textContent = titles[viewId][0];
@@ -1069,7 +1080,7 @@
             <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden">
               <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h4 class="font-bold text-sm text-slate-900">Transaksi Terakhir</h4>
-                ${currentUser.role !== 'Kasir' ? `<button onclick="navigateTo('reports')" class="text-xs font-semibold text-brand-600 hover:underline">Lihat Semua</button>` : ''}
+                ${currentUser.role !== 'Kasir' ? `<button onclick="reportActiveTab='sales'; navigateTo('reports');" class="text-xs font-semibold text-brand-600 hover:underline">Lihat Semua</button>` : ''}
               </div>
               ${state.transactions.length === 0 ? `
                 <div class="p-10 text-center text-slate-400">
@@ -1103,8 +1114,9 @@
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-              <div class="px-5 py-4 border-b border-slate-100">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h4 class="font-bold text-sm text-slate-900">Peringatan Stok Menipis</h4>
+                ${currentUser.role !== 'Kasir' ? `<button onclick="reportActiveTab='inventory'; invStatusFilter='low'; navigateTo('reports');" class="text-xs font-semibold text-brand-600 hover:underline">Laporan Stok</button>` : ''}
               </div>
               ${lowStockProducts.length === 0 ? `
                 <div class="p-10 text-center text-slate-400">
@@ -1810,7 +1822,11 @@
       }
       saveState();
       closeModal();
-      renderProducts(document.getElementById('main-content'));
+      if (currentView === 'reports') {
+        renderReports(document.getElementById('main-content'));
+      } else {
+        renderProducts(document.getElementById('main-content'));
+      }
       showToast('Produk berhasil disimpan.', 'success');
     }
 
@@ -1888,7 +1904,11 @@
 
       saveState();
       closeModal();
-      renderProducts(document.getElementById('main-content'));
+      if (currentView === 'reports') {
+        renderReports(document.getElementById('main-content'));
+      } else {
+        renderProducts(document.getElementById('main-content'));
+      }
       showToast(`Stok "${p.name}" diperbarui menjadi ${p.stock} ${p.baseUnit}.`, 'success');
     }
 
@@ -2715,13 +2735,33 @@
       });
     }
 
+    // === LAPORAN & ANALITIK (PENJUALAN + STOK & INVENTORY) ===
     function renderReports(el) {
+      const tabsHtml = `
+        <div class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200">
+          <button type="button" onclick="reportActiveTab='sales'; renderReports(document.getElementById('main-content'));"
+            class="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${reportActiveTab === 'sales' ? 'bg-brand-500 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+            <i class="fa-solid fa-file-invoice-dollar"></i> Penjualan & Laba Rugi
+          </button>
+          <button type="button" onclick="reportActiveTab='inventory'; renderReports(document.getElementById('main-content'));"
+            class="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${reportActiveTab === 'inventory' ? 'bg-brand-500 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+            <i class="fa-solid fa-warehouse"></i> Laporan Stok & Inventory
+          </button>
+        </div>
+      `;
+
+      if (reportActiveTab === 'inventory') {
+        renderInventoryReport(el, tabsHtml);
+        return;
+      }
+
       const totalRev = state.transactions.reduce((s, t) => s + t.total, 0);
       const totalCost = state.transactions.reduce((s, t) => s + t.totalCost, 0);
       const totalProfit = totalRev - totalCost;
 
       el.innerHTML = `
         <div class="space-y-6 fade-in">
+          ${tabsHtml}
           <div class="flex flex-wrap gap-2 justify-between items-center bg-white p-4 rounded-2xl border border-slate-200">
             <div>
               <h3 class="font-bold text-sm text-slate-900">Rekap Penjualan & Laba Rugi</h3>
@@ -2787,6 +2827,264 @@
           </div>
         </div>
       `;
+    }
+
+    function getFilteredInventoryProducts() {
+      const q = invSearchQuery.trim().toLowerCase();
+      return state.products.filter(p => {
+        if (q && !(p.name || '').toLowerCase().includes(q) && !(p.sku || '').toLowerCase().includes(q)) {
+          return false;
+        }
+        if (invCategoryFilter !== 'all' && p.category !== invCategoryFilter) {
+          return false;
+        }
+        const min = p.minStock ?? state.settings.lowStockThreshold ?? 5;
+        if (invStatusFilter === 'out') return p.stock <= 0;
+        if (invStatusFilter === 'low') return p.stock > 0 && p.stock <= min;
+        if (invStatusFilter === 'safe') return p.stock > min;
+        if (invStatusFilter === 'expiring') {
+          if (!p.expiryDate) return false;
+          const info = getExpiryInfo(p.expiryDate);
+          return ['expired', '7d', '30d'].includes(info.status);
+        }
+        return true;
+      });
+    }
+
+    function renderInventoryReport(el, tabsHtml) {
+      const totalSku = state.products.length;
+      const totalUnits = state.products.reduce((s, p) => s + (Number(p.stock) || 0), 0);
+      const totalAssetCost = state.products.reduce((s, p) => s + ((Number(p.stock) || 0) * (Number(p.costPrice) || 0)), 0);
+      const totalPotentialSell = state.products.reduce((s, p) => s + ((Number(p.stock) || 0) * (Number(p.sellPrice) || 0)), 0);
+      const potentialMargin = totalPotentialSell - totalAssetCost;
+      const outCount = state.products.filter(p => p.stock <= 0).length;
+      const lowCount = state.products.filter(p => p.stock > 0 && p.stock <= (p.minStock ?? state.settings.lowStockThreshold ?? 5)).length;
+
+      const filtered = getFilteredInventoryProducts();
+
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          ${tabsHtml}
+
+          <div class="flex flex-wrap gap-3 justify-between items-center bg-white p-4 rounded-2xl border border-slate-200">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">Laporan Stok & Valuasi Inventory</h3>
+              <p class="text-[11px] text-slate-500">Pantau ketersediaan stok, nilai aset HPP, potensi omzet, dan status kedaluwarsa</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="printInventoryReport()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-print mr-1.5"></i>Cetak Laporan
+              </button>
+              <button onclick="exportInventoryCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-file-csv mr-1.5"></i>Ekspor CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Total SKU / Unit</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalSku} <span class="text-sm font-semibold text-slate-400">SKU</span></div>
+              <div class="text-[11px] text-slate-500 mt-1">${totalUnits.toLocaleString('id-ID')} total unit tersimpan</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Nilai Aset Stok (HPP)</div>
+              <div class="text-2xl font-extrabold text-brand-600 mt-1">${rp(totalAssetCost)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Modal tertahan di inventory</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Potensi Nilai Jual</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1">${rp(totalPotentialSell)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Est. margin kotor: ${rp(potentialMargin)}</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Perlu Restock</div>
+              <div class="text-2xl font-extrabold text-red-600 mt-1">${outCount + lowCount}</div>
+              <div class="text-[11px] text-slate-500 mt-1">${outCount} habis • ${lowCount} menipis</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row gap-3">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-3"></i>
+              <input type="text" id="inv-search-input" value="${escapeHtml(invSearchQuery)}"
+                oninput="handleInvSearch(this.value)"
+                placeholder="Cari nama produk atau SKU..."
+                class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            </div>
+            <select onchange="invCategoryFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              <option value="all" ${invCategoryFilter === 'all' ? 'selected' : ''}>Semua Kategori</option>
+              ${state.categories.map(c => `<option value="${escapeHtml(c)}" ${invCategoryFilter === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+            </select>
+            <select onchange="invStatusFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              <option value="all" ${invStatusFilter === 'all' ? 'selected' : ''}>Semua Status Stok</option>
+              <option value="safe" ${invStatusFilter === 'safe' ? 'selected' : ''}>Stok Aman</option>
+              <option value="low" ${invStatusFilter === 'low' ? 'selected' : ''}>Stok Menipis</option>
+              <option value="out" ${invStatusFilter === 'out' ? 'selected' : ''}>Stok Habis (0)</option>
+              <option value="expiring" ${invStatusFilter === 'expiring' ? 'selected' : ''}>Expired / ≤ 30 Hari</option>
+            </select>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h4 class="font-bold text-sm text-slate-900">Rincian Stok Produk (${filtered.length})</h4>
+              <span class="text-[11px] text-slate-500">Total nilai filter (HPP): <strong>${rp(filtered.reduce((s, p) => s + (p.stock * p.costPrice), 0))}</strong></span>
+            </div>
+            ${state.products.length === 0 ? `
+              <div class="p-10 text-center text-xs text-slate-400">Belum ada produk terdaftar untuk dilaporkan.</div>
+            ` : filtered.length === 0 ? `
+              <div class="p-10 text-center text-xs text-slate-400">Tidak ada produk yang sesuai dengan filter.</div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                    <tr>
+                      <th class="px-4 py-3">SKU</th>
+                      <th class="px-4 py-3">Produk</th>
+                      <th class="px-4 py-3">Kategori</th>
+                      <th class="px-4 py-3 text-center">Stok / Min</th>
+                      <th class="px-4 py-3 text-right">HPP</th>
+                      <th class="px-4 py-3 text-right">Nilai Aset</th>
+                      <th class="px-4 py-3 text-right">Potensi Jual</th>
+                      <th class="px-4 py-3">Expired</th>
+                      <th class="px-4 py-3 text-center">Status</th>
+                      <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${filtered.map(p => {
+                      const min = p.minStock ?? state.settings.lowStockThreshold ?? 5;
+                      const assetVal = (Number(p.stock) || 0) * (Number(p.costPrice) || 0);
+                      const sellVal = (Number(p.stock) || 0) * (Number(p.sellPrice) || 0);
+                      const statusBadge = p.stock <= 0
+                        ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[10px]">Habis</span>'
+                        : p.stock <= min
+                          ? '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px]">Menipis</span>'
+                          : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">Aman</span>';
+                      const expInfo = getExpiryInfo(p.expiryDate);
+                      return `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3 font-mono text-slate-500">${escapeHtml(p.sku)}</td>
+                          <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(p.name)}</td>
+                          <td class="px-4 py-3 text-slate-500">${escapeHtml(p.category)}</td>
+                          <td class="px-4 py-3 text-center font-semibold">${p.stock} <span class="text-slate-400 font-normal">/ ${min} ${escapeHtml(p.baseUnit)}</span></td>
+                          <td class="px-4 py-3 text-right text-slate-600">${rp(p.costPrice)}</td>
+                          <td class="px-4 py-3 text-right font-semibold text-slate-800">${rp(assetVal)}</td>
+                          <td class="px-4 py-3 text-right font-semibold text-emerald-600">${rp(sellVal)}</td>
+                          <td class="px-4 py-3 text-[11px]">${p.expiryDate ? `<span class="px-2 py-0.5 rounded-full font-semibold ${expInfo.badge}">${escapeHtml(p.expiryDate)}</span>` : '-'}</td>
+                          <td class="px-4 py-3 text-center">${statusBadge}</td>
+                          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="openQuickStockModal('${p.id}', 'in')" title="Stok Masuk" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600">
+                              <i class="fa-solid fa-plus"></i>
+                            </button>
+                            <button onclick="openQuickStockModal('${p.id}', 'out')" title="Kurangi Stok" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600">
+                              <i class="fa-solid fa-minus"></i>
+                            </button>
+                            <button onclick="openProductModal('${p.id}')" title="Edit Produk" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                              <i class="fa-solid fa-pen"></i>
+                            </button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleInvSearch(val) {
+      invSearchQuery = val;
+      const pos = document.getElementById('inv-search-input')?.selectionStart || val.length;
+      renderReports(document.getElementById('main-content'));
+      const inp = document.getElementById('inv-search-input');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(pos, pos);
+      }
+    }
+
+    function exportInventoryCSV() {
+      const items = getFilteredInventoryProducts();
+      if (items.length === 0) {
+        showToast('Tidak ada data stok untuk diekspor.', 'warning');
+        return;
+      }
+      const header = ['SKU', 'Nama Produk', 'Kategori', 'Stok', 'Stok Min', 'Satuan', 'HPP', 'Harga Jual', 'Nilai Aset (HPP)', 'Potensi Nilai Jual', 'Expired', 'Status'];
+      const rows = items.map(p => {
+        const min = p.minStock ?? state.settings.lowStockThreshold ?? 5;
+        const status = p.stock <= 0 ? 'Habis' : (p.stock <= min ? 'Menipis' : 'Aman');
+        return [
+          p.sku, p.name, p.category, p.stock, min, p.baseUnit, p.costPrice, p.sellPrice,
+          p.stock * p.costPrice, p.stock * p.sellPrice, p.expiryDate || '-', status
+        ];
+      });
+      const csv = [header, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `laporan_stok_inventory_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV laporan stok & inventory berhasil diunduh.', 'success');
+    }
+
+    function printInventoryReport() {
+      const items = getFilteredInventoryProducts();
+      if (items.length === 0) {
+        showToast('Tidak ada data stok untuk dicetak.', 'warning');
+        return;
+      }
+      const totalAsset = items.reduce((s, p) => s + (p.stock * p.costPrice), 0);
+      const totalSell = items.reduce((s, p) => s + (p.stock * p.sellPrice), 0);
+      const area = document.getElementById('print-report-area');
+      area.innerHTML = `
+        <div style="margin-bottom:14px; border-bottom:2px solid #0f172a; padding-bottom:8px;">
+          <div style="font-size:16px; font-weight:bold;">${escapeHtml(state.settings.storeName)} — Laporan Stok & Inventory</div>
+          <div style="font-size:11px; color:#475569;">${escapeHtml(state.settings.storeAddress)} • Dicetak: ${formatDateTime(new Date().toISOString())}</div>
+        </div>
+        <div style="display:flex; gap:16px; margin-bottom:12px; font-size:11px;">
+          <div><strong>Jumlah SKU:</strong> ${items.length}</div>
+          <div><strong>Total Unit:</strong> ${items.reduce((s, p) => s + p.stock, 0).toLocaleString('id-ID')}</div>
+          <div><strong>Nilai Aset (HPP):</strong> ${rp(totalAsset)}</div>
+          <div><strong>Potensi Jual:</strong> ${rp(totalSell)}</div>
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:10px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">SKU</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Produk</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Kategori</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Stok</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">HPP</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Nilai Aset</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Expired</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map(p => `
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(p.sku)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; font-weight:600;">${escapeHtml(p.name)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(p.category)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${p.stock} ${escapeHtml(p.baseUnit)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(p.costPrice)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(p.stock * p.costPrice)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px;">${p.expiryDate || '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      document.body.classList.add('printing-report');
+      setTimeout(() => {
+        window.print();
+        document.body.classList.remove('printing-report');
+      }, 200);
     }
 
     function deleteTransaction(id) {
