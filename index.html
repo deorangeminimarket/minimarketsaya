@@ -7,6 +7,7 @@
   <link id="app-favicon" rel="icon" href="logo.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -609,6 +610,7 @@
     }
 
     function closeModal() {
+      stopCameraScanner();
       const overlay = document.getElementById('modal-overlay');
       overlay.classList.add('hidden');
       overlay.classList.remove('flex');
@@ -1183,13 +1185,19 @@
           <div class="lg:col-span-7 flex flex-col gap-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
               <div class="flex flex-col sm:flex-row gap-2">
-                <div class="relative flex-1">
-                  <i class="fa-solid fa-barcode text-slate-400 absolute left-3.5 top-3.5 text-sm"></i>
-                  <input type="text" id="pos-search-input" value="${escapeHtml(posSearchQuery)}"
-                    placeholder="Scan barcode atau cari nama/SKU produk... (Tekan Enter untuk tambah)"
-                    oninput="handlePosSearch(this.value)"
-                    onkeydown="handlePosSearchKey(event)"
-                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <div class="relative flex-1 flex gap-2">
+                  <div class="relative flex-1">
+                    <i class="fa-solid fa-barcode text-slate-400 absolute left-3.5 top-3.5 text-sm"></i>
+                    <input type="text" id="pos-search-input" value="${escapeHtml(posSearchQuery)}"
+                      placeholder="Scan barcode atau cari nama/SKU produk... (Tekan Enter untuk tambah)"
+                      oninput="handlePosSearch(this.value)"
+                      onkeydown="handlePosSearchKey(event)"
+                      class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  </div>
+                  <button type="button" onclick="openCameraScannerModal('pos')" title="Scan Barcode dengan Kamera"
+                    class="px-3.5 py-2.5 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-camera"></i> <span class="hidden sm:inline">Kamera</span>
+                  </button>
                 </div>
                 <button onclick="openHeldCartsModal()" class="px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 flex items-center justify-center gap-1.5 whitespace-nowrap">
                   <i class="fa-solid fa-pause"></i> Pending (${state.heldCarts.length})
@@ -1761,7 +1769,15 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">SKU / Barcode</label>
-              <input type="text" id="prod-sku" required value="${escapeHtml(p.sku || '')}" placeholder="899..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+              <div class="flex gap-1.5">
+                <input type="text" id="prod-sku" required value="${escapeHtml(p.sku || '')}" placeholder="Scan / ketik 899..."
+                  onkeydown="if(event.key==='Enter'){ event.preventDefault(); document.getElementById('prod-name').focus(); }"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                <button type="button" onclick="openCameraScannerModal('product')" title="Scan Barcode ke SKU"
+                  class="px-3 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 cursor-pointer">
+                  <i class="fa-solid fa-camera"></i>
+                </button>
+              </div>
             </div>
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Kategori</label>
@@ -4158,6 +4174,132 @@
         clock.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       }
     }, 1000);
+
+    // === FITUR BARCODE SCANNER (HARDWARE USB/BLUETOOTH & KAMERA) ===
+    let barcodeBuffer = '';
+    let barcodeLastKeyTime = 0;
+    let html5QrCodeInstance = null;
+
+    function playScanBeep(success = true) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = success ? 'sine' : 'sawtooth';
+        osc.frequency.value = success ? 1200 : 280;
+        gain.gain.value = 0.08;
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          ctx.close();
+        }, success ? 90 : 220);
+      } catch (e) {}
+    }
+
+    function processBarcodeScan(rawCode) {
+      const code = String(rawCode || '').trim();
+      if (!code) return;
+
+      const exact = state.products.find(p => (p.sku || '').toLowerCase() === code.toLowerCase());
+      if (exact) {
+        playScanBeep(true);
+        addToCart(exact.id);
+        posSearchQuery = '';
+        renderPOS(document.getElementById('main-content'));
+        showToast(`Ditambahkan: ${exact.name}`, 'success');
+      } else {
+        playScanBeep(false);
+        showToast(`Barcode "${code}" tidak ditemukan di katalog!`, 'warning');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!currentUser || currentView !== 'pos') return;
+
+      const modalOpen = !document.getElementById('modal-overlay').classList.contains('hidden');
+      if (modalOpen) return;
+
+      const active = document.activeElement;
+      const isTypingInOtherField = active && (
+        active.tagName === 'INPUT' ||
+        active.tagName === 'TEXTAREA' ||
+        active.tagName === 'SELECT'
+      ) && active.id !== 'pos-search-input';
+      if (isTypingInOtherField) return;
+
+      const now = Date.now();
+      if (now - barcodeLastKeyTime > 80) {
+        barcodeBuffer = '';
+      }
+      barcodeLastKeyTime = now;
+
+      if (e.key === 'Enter') {
+        if (barcodeBuffer.length >= 3 && active?.id !== 'pos-search-input') {
+          e.preventDefault();
+          const scanned = barcodeBuffer;
+          barcodeBuffer = '';
+          processBarcodeScan(scanned);
+        }
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        barcodeBuffer += e.key;
+      }
+    });
+
+    function openCameraScannerModal(targetMode = 'pos') {
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Library kamera belum termuat. Pastikan terhubung internet.', 'error');
+        return;
+      }
+
+      const html = `
+        <div class="space-y-3 text-center">
+          <div id="camera-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[240px]"></div>
+          <p class="text-[11px] text-slate-500">Arahkan kamera ke barcode produk. Otomatis terdeteksi.</p>
+          <button type="button" onclick="stopCameraScanner(); closeModal();" class="w-full py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Tutup Kamera
+          </button>
+        </div>
+      `;
+      openModal('Scan Barcode via Kamera', html, 'max-w-sm');
+
+      setTimeout(() => {
+        html5QrCodeInstance = new Html5Qrcode('camera-reader');
+        html5QrCodeInstance.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 240, height: 140 } },
+          (decodedText) => {
+            stopCameraScanner();
+            if (targetMode === 'product') {
+              playScanBeep(true);
+              const skuInput = document.getElementById('prod-sku');
+              if (skuInput) {
+                skuInput.value = decodedText.trim();
+                document.getElementById('prod-name')?.focus();
+              }
+              showToast(`Barcode terbaca: ${decodedText}`, 'success');
+            } else {
+              closeModal();
+              processBarcodeScan(decodedText);
+            }
+          },
+          () => {}
+        ).catch((err) => {
+          console.error(err);
+          showToast('Gagal membuka kamera. Pastikan izin kamera diizinkan.', 'error');
+          closeModal();
+        });
+      }, 150);
+    }
+
+    function stopCameraScanner() {
+      if (html5QrCodeInstance) {
+        html5QrCodeInstance.stop().catch(() => {}).finally(() => {
+          html5QrCodeInstance = null;
+        });
+      }
+    }
 
     initTheme();
     initAuthScreen();
