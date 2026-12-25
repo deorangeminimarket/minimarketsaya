@@ -2484,17 +2484,22 @@
               ${state.cashAdvances.length === 0 ? `<div class="p-8 text-center text-xs text-slate-400">Belum ada catatan kasbon karyawan.</div>` : `
                 <div class="divide-y divide-slate-100">
                   ${state.cashAdvances.slice().reverse().map(k => `
-                    <div class="px-5 py-3 flex items-center justify-between">
-                      <div>
-                        <div class="text-xs font-bold text-slate-800">${escapeHtml(k.employee)}</div>
-                        <div class="text-[11px] text-slate-500">${escapeHtml(k.note)} • ${formatDateTime(k.date)}</div>
-                      </div>
-                      <div class="text-right">
-                        <div class="text-xs font-bold text-slate-900">${rp(k.amount)}</div>
-                        <button onclick="toggleCashAdvanceStatus('${k.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${k.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${k.status}</button>
-                      </div>
-                    </div>
-                  `).join('')}
+  <div class="px-5 py-3 flex items-center justify-between gap-2">
+    <div class="min-w-0">
+      <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(k.employee)}</div>
+      <div class="text-[11px] text-slate-500 truncate">${escapeHtml(k.note)} • ${formatDateTime(k.date)}</div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="text-right">
+        <div class="text-xs font-bold text-slate-900">${rp(k.amount)}</div>
+        <button onclick="toggleCashAdvanceStatus('${k.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${k.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'} cursor-pointer">${k.status}</button>
+      </div>
+      <button onclick="deleteCashAdvance('${k.id}')" title="Hapus Kasbon" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer">
+        <i class="fa-solid fa-trash text-xs"></i>
+      </button>
+    </div>
+  </div>
+`).join('')}
                 </div>
               `}
             </div>
@@ -2615,6 +2620,18 @@
         renderShift(document.getElementById('main-content'));
       }
     }
+
+function deleteCashAdvance(id) {
+  const k = state.cashAdvances.find(x => x.id === id);
+  if (!k) return;
+
+  requestPinAuthorization(`Hapus Kasbon ${k.employee}`, () => {
+    state.cashAdvances = state.cashAdvances.filter(x => x.id !== id);
+    saveState();
+    renderShift(document.getElementById('main-content'));
+    showToast(`Catatan kasbon ${k.employee} dihapus.`, 'info');
+  });
+}
 
     function openCapitalModal() {
       openModal('Catat Suntikan Modal', `
