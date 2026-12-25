@@ -5040,17 +5040,23 @@
       }
     });
 
+    let cameraScannerSession = 0;
+    let isStartingCamera = false;
+
     function openCameraScannerModal(targetMode = 'pos') {
       if (typeof Html5Qrcode === 'undefined') {
         showToast('Library kamera belum termuat. Pastikan terhubung internet.', 'error');
         return;
       }
 
+      stopCameraScanner();
+      const sessionId = ++cameraScannerSession;
+
       const html = `
         <div class="space-y-3 text-center">
           <div id="camera-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[240px]"></div>
           <p class="text-[11px] text-slate-500">Arahkan kamera ke barcode produk. Otomatis terdeteksi.</p>
-          <button type="button" onclick="stopCameraScanner(); closeModal();" class="w-full py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
             Tutup Kamera
           </button>
         </div>
@@ -5058,27 +5064,44 @@
       openModal('Scan Barcode via Kamera', html, 'max-w-sm');
 
       setTimeout(() => {
-        html5QrCodeInstance = new Html5Qrcode('camera-reader');
-        html5QrCodeInstance.start(
+        if (sessionId !== cameraScannerSession) return;
+        const readerEl = document.getElementById('camera-reader');
+        if (!readerEl) return;
+
+        isStartingCamera = true;
+        const instance = new Html5Qrcode('camera-reader');
+        html5QrCodeInstance = instance;
+
+        instance.start(
           { facingMode: 'environment' },
           { fps: 10, qrbox: { width: 240, height: 140 } },
           (decodedText) => {
+            if (sessionId !== cameraScannerSession) return;
+            const code = String(decodedText || '').trim();
             stopCameraScanner();
+            closeModal();
+
             if (targetMode === 'product') {
               playScanBeep(true);
               const skuInput = document.getElementById('prod-sku');
               if (skuInput) {
-                skuInput.value = decodedText.trim();
+                skuInput.value = code;
                 document.getElementById('prod-name')?.focus();
               }
-              showToast(`Barcode terbaca: ${decodedText}`, 'success');
+              showToast(`Barcode terbaca: ${code}`, 'success');
             } else {
-              closeModal();
-              processBarcodeScan(decodedText);
+              processBarcodeScan(code);
             }
           },
           () => {}
-        ).catch((err) => {
+        ).then(() => {
+          isStartingCamera = false;
+          if (sessionId !== cameraScannerSession) {
+            stopCameraScanner();
+          }
+        }).catch((err) => {
+          isStartingCamera = false;
+          if (sessionId !== cameraScannerSession) return;
           console.error(err);
           showToast('Gagal membuka kamera. Pastikan izin kamera diizinkan.', 'error');
           closeModal();
@@ -5087,11 +5110,35 @@
     }
 
     function stopCameraScanner() {
-      if (html5QrCodeInstance) {
-        html5QrCodeInstance.stop().catch(() => {}).finally(() => {
-          html5QrCodeInstance = null;
-        });
-      }
+      cameraScannerSession += 1;
+      const instance = html5QrCodeInstance;
+      html5QrCodeInstance = null;
+      isStartingCamera = false;
+
+      if (!instance) return;
+
+      const cleanupDom = () => {
+        try {
+          if (typeof instance.clear === 'function') {
+            const clr = instance.clear();
+            if (clr && typeof clr.catch === 'function') clr.catch(() => {});
+          }
+        } catch (e) {}
+        const readerEl = document.getElementById('camera-reader');
+        if (readerEl) readerEl.innerHTML = '';
+      };
+
+      try {
+        const stateCode = typeof instance.getState === 'function' ? instance.getState() : null;
+        if (stateCode === 2 || stateCode === 3 || typeof instance.stop === 'function') {
+          const stopPromise = instance.stop();
+          if (stopPromise && typeof stopPromise.then === 'function') {
+            stopPromise.catch(() => {}).finally(cleanupDom);
+            return;
+          }
+        }
+      } catch (e) {}
+      cleanupDom();
     }
 
     initTheme();
