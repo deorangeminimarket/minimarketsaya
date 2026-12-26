@@ -498,7 +498,10 @@
         pettyCash: [],
         operationalExpenses: [],
         cashAdvances: [],
-        capitalInjections: []
+        capitalInjections: [],
+        debts: [],
+        receivables: [],
+        ownerDeposits: []
       };
     }
 
@@ -532,30 +535,130 @@
     let opexCategoryFilter = 'all';
     let opexSearchQuery = '';
 
+    const IDB_DB_NAME = 'deorange_minimarket_pos_db';
+    const IDB_STORE_NAME = 'app_state';
+    const IDB_STATE_KEY = 'main';
+    const IDB_VERSION = 1;
+
+    let idbInstance = null;
+    let idbWriteQueue = Promise.resolve();
+    let storageBackendLabel = 'localStorage';
+
+    function openAppDB() {
+      if (idbInstance) return Promise.resolve(idbInstance);
+      if (typeof indexedDB === 'undefined') {
+        return Promise.reject(new Error('IndexedDB tidak didukung browser ini.'));
+      }
+
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_DB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+            db.createObjectStore(IDB_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => {
+          idbInstance = req.result;
+          idbInstance.onversionchange = () => {
+            idbInstance.close();
+            idbInstance = null;
+          };
+          resolve(idbInstance);
+        };
+        req.onerror = () => reject(req.error || new Error('Gagal membuka IndexedDB.'));
+      });
+    }
+
+    function idbGetState() {
+      return openAppDB().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+        const store = tx.objectStore(IDB_STORE_NAME);
+        const req = store.get(IDB_STATE_KEY);
+        req.onsuccess = () => resolve(req.result ?? null);
+        req.onerror = () => reject(req.error);
+      }));
+    }
+
+    function idbPutState(snapshot) {
+      idbWriteQueue = idbWriteQueue.then(async () => {
+        const db = await openAppDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(IDB_STORE_NAME);
+          const req = store.put(snapshot, IDB_STATE_KEY);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }).catch((err) => {
+        console.error('Gagal menyimpan ke IndexedDB:', err);
+        showToast('Gagal menyimpan ke IndexedDB, cek izin penyimpanan browser.', 'warning');
+      });
+      return idbWriteQueue;
+    }
+
+    function normalizeState(parsed) {
+      const def = getDefaultState();
+      return {
+        ...def,
+        ...(parsed || {}),
+        settings: { ...def.settings, ...((parsed && parsed.settings) || {}) }
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return getDefaultState();
-        const parsed = JSON.parse(raw);
-        const def = getDefaultState();
-        return {
-          ...def,
-          ...parsed,
-          settings: { ...def.settings, ...(parsed.settings || {}) }
-        };
+        return normalizeState(JSON.parse(raw));
       } catch (e) {
-        console.error('Gagal memuat data:', e);
+        console.error('Gagal memuat data dari localStorage:', e);
         return getDefaultState();
       }
     }
 
-    function saveState() {
+    function syncLocalStorageMirror(snapshot) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
       } catch (e) {
-        console.error('Gagal menyimpan data:', e);
-        showToast('Gagal menyimpan data ke penyimpanan lokal (kuota penuh).', 'error');
+        console.warn('Mirror localStorage dilewati (kemungkinan kuota penuh):', e);
       }
+    }
+
+    function saveState() {
+      const snapshot = normalizeState(state);
+      syncLocalStorageMirror(snapshot);
+      idbPutState(snapshot);
+    }
+
+    async function initStorageAndAuth() {
+      initTheme();
+
+      const legacyState = loadState();
+      const hasLegacyData = Boolean(localStorage.getItem(STORAGE_KEY));
+
+      try {
+        const idbState = await idbGetState();
+        storageBackendLabel = 'IndexedDB';
+
+        if (idbState) {
+          state = normalizeState(idbState);
+          syncLocalStorageMirror(state);
+        } else if (hasLegacyData) {
+          state = legacyState;
+          await idbPutState(state);
+        }
+      } catch (err) {
+        console.warn('Fallback ke localStorage:', err);
+        storageBackendLabel = 'localStorage';
+        state = legacyState;
+      }
+
+      if (currentUser) {
+        const refreshed = state.users.find((u) => u.id === currentUser.id);
+        if (refreshed) currentUser = refreshed;
+      }
+      initAuthScreen();
     }
 
     function rp(num) {
@@ -682,6 +785,7 @@
       { id: 'opname', label: 'Stok Opname & Expired', icon: 'fa-clipboard-check', roles: ['Administrator', 'Supervisor'] },
       { id: 'purchasing', label: 'Pembelian (PO) & Supplier', icon: 'fa-truck-ramp-box', roles: ['Administrator', 'Supervisor'] },
       { id: 'shift', label: 'Shift & Arus Kas', icon: 'fa-wallet', roles: ['Administrator', 'Supervisor', 'Kasir'] },
+      { id: 'debts', label: 'Hutang, Piutang & Setoran', icon: 'fa-hand-holding-dollar', roles: ['Administrator', 'Supervisor', 'Kasir'] },
       { id: 'customers', label: 'Pelanggan & Loyalitas', icon: 'fa-users', roles: ['Administrator', 'Supervisor', 'Kasir'] },
       { id: 'reports', label: 'Laporan & Analitik', icon: 'fa-file-invoice-dollar', roles: ['Administrator', 'Supervisor'] },
       { id: 'settings', label: 'Pengaturan & User', icon: 'fa-gear', roles: ['Administrator'] },
@@ -846,6 +950,7 @@
         opname: ['Stok Opname & Kedaluwarsa', 'Pencocokan stok fisik vs sistem & pantauan FEFO'],
         purchasing: ['Pembelian (PO) & Supplier', 'Data pemasok dan barang masuk otomatis'],
         shift: ['Shift & Arus Kas', 'Buka/tutup shift, petty cash, kasbon & suntikan modal'],
+        debts: ['Hutang, Piutang & Setoran', 'Buku hutang supplier, piutang pelanggan & setoran tunai ke Owner'],
         customers: ['Pelanggan & Loyalitas', 'Database member, riwayat belanja & poin'],
         reports: ['Laporan & Analitik', 'Omzet, HPP, laba bersih, per item, per kategori & stok'],
         settings: ['Pengaturan & User', 'Profil toko, manajemen akun RBAC & backup data']
@@ -861,6 +966,7 @@
         case 'opname': renderOpname(container); break;
         case 'purchasing': renderPurchasing(container); break;
         case 'shift': renderShift(container); break;
+        case 'debts': renderDebtsAndDeposits(container); break;
         case 'customers': renderCustomers(container); break;
         case 'reports': renderReports(container); break;
         case 'settings': renderSettings(container); break;
@@ -3021,6 +3127,10 @@ function deleteCashAdvance(id) {
             class="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${reportActiveTab === 'opex' ? 'bg-brand-500 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
             <i class="fa-solid fa-receipt"></i> Pengeluaran Operasional
           </button>
+          <button type="button" onclick="reportActiveTab='balance'; renderReports(document.getElementById('main-content'));"
+            class="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${reportActiveTab === 'balance' ? 'bg-brand-500 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+            <i class="fa-solid fa-scale-balanced"></i> Rekap Saldo Keuangan
+          </button>
         </div>
       `;
 
@@ -3042,6 +3152,10 @@ function deleteCashAdvance(id) {
       }
       if (reportActiveTab === 'opex') {
         renderOpexReport(el, tabsHtml);
+        return;
+      }
+      if (reportActiveTab === 'balance') {
+        renderFinancialBalanceReport(el, tabsHtml);
         return;
       }
 
@@ -3847,6 +3961,20 @@ function deleteCashAdvance(id) {
         });
       });
 
+      // 4c. Setoran Tunai ke Owner (Uang Keluar)
+      (state.ownerDeposits || []).forEach(od => {
+        entries.push({
+          id: od.id,
+          date: od.date,
+          type: 'out',
+          category: 'Setoran ke Owner',
+          ref: od.id,
+          description: `${od.ownerName || 'Owner'} (${od.method || 'Tunai'}) — ${od.note || '-'}`,
+          amount: Number(od.amount) || 0,
+          source: 'system'
+        });
+      });
+
       // 5. Kasbon Karyawan (Uang Keluar)
       (state.cashAdvances || []).forEach(ca => {
         entries.push({
@@ -4501,6 +4629,717 @@ function deleteCashAdvance(id) {
         window.print();
         document.body.classList.remove('printing-report');
       }, 200);
+    }
+
+    // === REKAP SALDO KEUANGAN (NERACA KAS & SALDO PER AKUN) ===
+    function getFinancialBalanceSummary() {
+      const txList = getFilteredTransactionsByDate();
+      const inRange = (isoDate) => {
+        const d = (isoDate || '').split('T')[0];
+        if (reportDateFrom && d < reportDateFrom) return false;
+        if (reportDateTo && d > reportDateTo) return false;
+        return true;
+      };
+
+      const totalSales = txList.reduce((s, t) => s + (Number(t.total) || 0), 0);
+      const totalCapital = (state.capitalInjections || []).filter(c => inRange(c.date)).reduce((s, c) => s + (Number(c.amount) || 0), 0);
+      const totalPettyIn = (state.pettyCash || []).filter(p => p.type === 'in' && inRange(p.date)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const totalInflow = totalSales + totalCapital + totalPettyIn;
+
+      const totalPO = (state.purchaseOrders || []).filter(po => inRange(po.date)).reduce((s, po) => s + (Number(po.totalCost) || 0), 0);
+      const totalOpexReg = (state.operationalExpenses || []).filter(op => op.expenseType === 'reguler' && inRange(op.date)).reduce((s, op) => s + (Number(op.amount) || 0), 0);
+      const totalOpexNonReg = (state.operationalExpenses || []).filter(op => op.expenseType !== 'reguler' && inRange(op.date)).reduce((s, op) => s + (Number(op.amount) || 0), 0);
+      const totalOpex = totalOpexReg + totalOpexNonReg;
+      const totalPettyOut = (state.pettyCash || []).filter(p => p.type !== 'in' && inRange(p.date)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const totalCashAdvanceActive = (state.cashAdvances || []).filter(ca => ca.status !== 'Lunas' && inRange(ca.date)).reduce((s, ca) => s + (Number(ca.amount) || 0), 0);
+      const totalCashAdvanceAll = (state.cashAdvances || []).filter(ca => inRange(ca.date)).reduce((s, ca) => s + (Number(ca.amount) || 0), 0);
+      const totalOwnerDeposits = (state.ownerDeposits || []).filter(od => inRange(od.date)).reduce((s, od) => s + (Number(od.amount) || 0), 0);
+      const totalDebtActive = (state.debts || []).filter(d => d.status !== 'Lunas' && inRange(d.date)).reduce((s, d) => s + Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0)), 0);
+      const totalReceivableActive = (state.receivables || []).filter(r => r.status !== 'Lunas' && inRange(r.date)).reduce((s, r) => s + Math.max(0, (Number(r.amount) || 0) - (Number(r.paidAmount) || 0)), 0);
+      const totalOutflow = totalPO + totalOpex + totalPettyOut + totalCashAdvanceActive + totalOwnerDeposits;
+
+      const netBalance = totalInflow - totalOutflow;
+
+      const methodMap = {
+        'Tunai': 0,
+        'QRIS': 0,
+        'Debit/Kredit': 0,
+        'E-Wallet': 0,
+        'Transfer': 0
+      };
+      txList.forEach(t => {
+        (t.payments || []).forEach(p => {
+          const m = p.method || 'Tunai';
+          if (methodMap[m] === undefined) methodMap[m] = 0;
+          methodMap[m] += Number(p.amount) || 0;
+        });
+        if (t.change > 0) {
+          methodMap['Tunai'] = Math.max(0, (methodMap['Tunai'] || 0) - Number(t.change));
+        }
+      });
+
+      const stockAssetValue = (state.products || []).reduce((s, p) => s + ((Number(p.stock) || 0) * (Number(p.costPrice) || 0)), 0);
+      const totalWealth = netBalance + stockAssetValue + totalCashAdvanceActive + totalReceivableActive - totalDebtActive;
+
+      return {
+        totalSales, totalCapital, totalPettyIn, totalInflow,
+        totalPO, totalOpexReg, totalOpexNonReg, totalOpex,
+        totalPettyOut, totalCashAdvanceActive, totalCashAdvanceAll, totalOutflow,
+        totalOwnerDeposits, totalDebtActive, totalReceivableActive, netBalance, methodMap, stockAssetValue, totalWealth
+      };
+    }
+
+    function renderFinancialBalanceReport(el, tabsHtml) {
+      const b = getFinancialBalanceSummary();
+      const methodEntries = Object.entries(b.methodMap).filter(([, val]) => val > 0);
+
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          ${tabsHtml}
+          ${buildDateFilterBarHtml()}
+
+          <div class="flex flex-wrap gap-3 justify-between items-center bg-white p-4 rounded-2xl border border-slate-200">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">Rekap Saldo Keuangan Toko</h3>
+              <p class="text-[11px] text-slate-500">Ringkasan menyeluruh posisi saldo kas, aset stok, piutang kasbon & arus dana</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="printFinancialBalanceReport()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-print mr-1.5"></i>Cetak
+              </button>
+              <button onclick="exportFinancialBalanceCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-file-csv mr-1.5"></i>Ekspor CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Total Pemasukan</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1">${rp(b.totalInflow)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Penjualan + Modal + Kas Masuk</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Total Pengeluaran</div>
+              <div class="text-2xl font-extrabold text-red-600 mt-1">${rp(b.totalOutflow)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">PO + Op. + Kas Keluar + Kasbon</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-brand-200 bg-brand-50/40">
+              <div class="text-xs text-brand-700 font-semibold">Saldo Kas Bersih</div>
+              <div class="text-2xl font-extrabold ${b.netBalance >= 0 ? 'text-brand-600' : 'text-red-600'} mt-1">${rp(b.netBalance)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Pemasukan dikurangi pengeluaran</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Est. Total Kekayaan Usaha</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${rp(b.totalWealth)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Saldo Kas + Stok (HPP) + Piutang</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100">
+                <h4 class="font-bold text-sm text-slate-900">Rincian Arus Dana & Komponen Saldo</h4>
+              </div>
+              <div class="divide-y divide-slate-100 text-xs">
+                <div class="px-5 py-3 flex justify-between bg-emerald-50/40 font-bold text-emerald-700">
+                  <span><i class="fa-solid fa-arrow-down mr-1.5"></i>A. Sumber Dana Masuk</span>
+                  <span>+${rp(b.totalInflow)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Penjualan POS</span>
+                  <span class="font-semibold">${rp(b.totalSales)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Suntikan Modal Pemilik</span>
+                  <span class="font-semibold">${rp(b.totalCapital)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Kas Kecil Masuk (Petty Cash)</span>
+                  <span class="font-semibold">${rp(b.totalPettyIn)}</span>
+                </div>
+
+                <div class="px-5 py-3 flex justify-between bg-red-50/40 font-bold text-red-700">
+                  <span><i class="fa-solid fa-arrow-up mr-1.5"></i>B. Penggunaan Dana Keluar</span>
+                  <span>-${rp(b.totalOutflow)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Pembelian Stok / PO Supplier</span>
+                  <span class="font-semibold">${rp(b.totalPO)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Operasional Reguler (Rutin)</span>
+                  <span class="font-semibold">${rp(b.totalOpexReg)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Operasional Non-Reguler</span>
+                  <span class="font-semibold">${rp(b.totalOpexNonReg)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Kas Kecil Keluar</span>
+                  <span class="font-semibold">${rp(b.totalPettyOut)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Kasbon Karyawan (Belum Lunas)</span>
+                  <span class="font-semibold">${rp(b.totalCashAdvanceActive)}</span>
+                </div>
+                <div class="px-5 py-2.5 flex justify-between pl-8">
+                  <span class="text-slate-600">Setoran Tunai ke Owner</span>
+                  <span class="font-semibold">${rp(b.totalOwnerDeposits)}</span>
+                </div>
+
+                <div class="px-5 py-3.5 flex justify-between bg-slate-50 font-extrabold text-sm">
+                  <span class="text-slate-900">SALDO KAS BERSIH (A - B)</span>
+                  <span class="${b.netBalance >= 0 ? 'text-brand-600' : 'text-red-600'}">${rp(b.netBalance)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-6">
+              <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100">
+                  <h4 class="font-bold text-sm text-slate-900">Distribusi Penjualan per Metode Bayar</h4>
+                </div>
+                ${methodEntries.length === 0 ? `
+                  <div class="p-8 text-center text-xs text-slate-400">Belum ada transaksi penjualan pada periode ini.</div>
+                ` : `
+                  <div class="divide-y divide-slate-100 text-xs">
+                    ${methodEntries.map(([method, amount]) => {
+                      const pct = b.totalSales > 0 ? ((amount / b.totalSales) * 100).toFixed(1) : '0.0';
+                      return `
+                        <div class="px-5 py-3 space-y-1.5">
+                          <div class="flex justify-between font-semibold">
+                            <span class="text-slate-700">${escapeHtml(method)}</span>
+                            <span class="text-slate-900">${rp(amount)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+                          </div>
+                          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-brand-500 rounded-full" style="width:${Math.min(100, Number(pct))}%"></div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100">
+                  <h4 class="font-bold text-sm text-slate-900">Posisi Aset & Piutang Saat Ini</h4>
+                </div>
+                <div class="divide-y divide-slate-100 text-xs">
+                  <div class="px-5 py-3 flex justify-between">
+                    <span class="text-slate-600">Nilai Aset Stok Barang (HPP)</span>
+                    <span class="font-bold text-slate-900">${rp(b.stockAssetValue)}</span>
+                  </div>
+                  <div class="px-5 py-3 flex justify-between">
+                    <span class="text-slate-600">Piutang Kasbon Karyawan (Belum Lunas)</span>
+                    <span class="font-bold text-amber-600">${rp(b.totalCashAdvanceActive)}</span>
+                  </div>
+                  <div class="px-5 py-3 flex justify-between">
+                    <span class="text-slate-600">Piutang Pelanggan (Belum Lunas)</span>
+                    <span class="font-bold text-emerald-600">${rp(b.totalReceivableActive)}</span>
+                  </div>
+                  <div class="px-5 py-3 flex justify-between">
+                    <span class="text-slate-600">Hutang Usaha / Supplier (Belum Lunas)</span>
+                    <span class="font-bold text-red-600">-${rp(b.totalDebtActive)}</span>
+                  </div>
+                  <div class="px-5 py-3.5 flex justify-between bg-slate-50 font-extrabold text-sm">
+                    <span class="text-slate-900">Total Kekayaan (Saldo + Aset + Piutang)</span>
+                    <span class="text-emerald-600">${rp(b.totalWealth)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportFinancialBalanceCSV() {
+      const b = getFinancialBalanceSummary();
+      const rows = [
+        ['Komponen', 'Nominal (Rp)'],
+        ['Penjualan POS', b.totalSales],
+        ['Suntikan Modal Pemilik', b.totalCapital],
+        ['Kas Kecil Masuk', b.totalPettyIn],
+        ['TOTAL PEMASUKAN', b.totalInflow],
+        ['Pembelian Stok (PO)', -b.totalPO],
+        ['Operasional Reguler', -b.totalOpexReg],
+        ['Operasional Non-Reguler', -b.totalOpexNonReg],
+        ['Kas Kecil Keluar', -b.totalPettyOut],
+        ['Kasbon Belum Lunas', -b.totalCashAdvanceActive],
+        ['TOTAL PENGELUARAN', -b.totalOutflow],
+        ['SALDO KAS BERSIH', b.netBalance],
+        ['Nilai Aset Stok (HPP)', b.stockAssetValue],
+        ['EST. TOTAL KEKAYAAN USAHA', b.totalWealth]
+      ];
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rekap_saldo_keuangan_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV Rekap Saldo Keuangan berhasil diunduh.', 'success');
+    }
+
+    function printFinancialBalanceReport() {
+      const b = getFinancialBalanceSummary();
+      const area = document.getElementById('print-report-area');
+      area.innerHTML = `
+        <div style="margin-bottom:14px; border-bottom:2px solid #0f172a; padding-bottom:8px;">
+          <div style="font-size:16px; font-weight:bold;">${escapeHtml(state.settings.storeName)} — Rekap Saldo Keuangan</div>
+          <div style="font-size:11px; color:#475569;">${escapeHtml(state.settings.storeAddress)} • Dicetak: ${formatDateTime(new Date().toISOString())}</div>
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:14px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Komponen Keuangan</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Nominal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;">Penjualan POS</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(b.totalSales)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;">Suntikan Modal Pemilik</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(b.totalCapital)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;">Kas Kecil Masuk</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(b.totalPettyIn)}</td></tr>
+            <tr style="background:#ecfdf5; font-weight:bold;"><td style="border:1px solid #cbd5e1; padding:6px;">TOTAL PEMASUKAN</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(b.totalInflow)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;">Pembelian Stok / PO Supplier</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">-${rp(b.totalPO)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;">Operasional Reguler & Non-Reguler</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">-${rp(b.totalOpex)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;">Kas Kecil Keluar</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">-${rp(b.totalPettyOut)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;">Kasbon Karyawan (Belum Lunas)</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">-${rp(b.totalCashAdvanceActive)}</td></tr>
+            <tr style="background:#fef2f2; font-weight:bold;"><td style="border:1px solid #cbd5e1; padding:6px;">TOTAL PENGELUARAN</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">-${rp(b.totalOutflow)}</td></tr>
+            <tr style="background:#fff7ed; font-weight:bold; font-size:12px;"><td style="border:1px solid #cbd5e1; padding:8px;">SALDO KAS BERSIH</td><td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${rp(b.netBalance)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1; padding:6px;">Nilai Aset Stok Barang (HPP)</td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(b.stockAssetValue)}</td></tr>
+            <tr style="background:#f8fafc; font-weight:bold;"><td style="border:1px solid #cbd5e1; padding:8px;">EST. TOTAL KEKAYAAN USAHA</td><td style="border:1px solid #cbd5e1; padding:8px; text-align:right;">${rp(b.totalWealth)}</td></tr>
+          </tbody>
+        </table>
+      `;
+      document.body.classList.add('printing-report');
+      setTimeout(() => {
+        window.print();
+        document.body.classList.remove('printing-report');
+      }, 200);
+    }
+
+    // === MODUL HUTANG, PIUTANG & SETORAN TUNAI KE OWNER ===
+    let debtModuleTab = 'debts'; // 'debts' | 'receivables' | 'deposits'
+
+    function renderDebtsAndDeposits(el) {
+      if (!state.debts) state.debts = [];
+      if (!state.receivables) state.receivables = [];
+      if (!state.ownerDeposits) state.ownerDeposits = [];
+
+      const activeDebt = state.debts.reduce((s, d) => s + Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0)), 0);
+      const activeReceivable = state.receivables.reduce((s, r) => s + Math.max(0, (Number(r.amount) || 0) - (Number(r.paidAmount) || 0)), 0);
+      const todayPrefix = todayISO();
+      const todayDeposits = state.ownerDeposits.filter(od => (od.date || '').startsWith(todayPrefix)).reduce((s, od) => s + (Number(od.amount) || 0), 0);
+      const totalDeposits = state.ownerDeposits.reduce((s, od) => s + (Number(od.amount) || 0), 0);
+
+      const tabsHtml = `
+        <div class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200">
+          <button type="button" onclick="debtModuleTab='debts'; renderDebtsAndDeposits(document.getElementById('main-content'));"
+            class="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${debtModuleTab === 'debts' ? 'bg-brand-500 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+            <i class="fa-solid fa-file-invoice"></i> Hutang (${state.debts.length})
+          </button>
+          <button type="button" onclick="debtModuleTab='receivables'; renderDebtsAndDeposits(document.getElementById('main-content'));"
+            class="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${debtModuleTab === 'receivables' ? 'bg-brand-500 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+            <i class="fa-solid fa-receipt"></i> Piutang (${state.receivables.length})
+          </button>
+          <button type="button" onclick="debtModuleTab='deposits'; renderDebtsAndDeposits(document.getElementById('main-content'));"
+            class="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${debtModuleTab === 'deposits' ? 'bg-brand-500 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+            <i class="fa-solid fa-vault"></i> Setoran Tunai ke Owner (${state.ownerDeposits.length})
+          </button>
+        </div>
+      `;
+
+      let contentHtml = '';
+      if (debtModuleTab === 'debts') {
+        contentHtml = `
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm text-slate-900">Buku Hutang Toko / Supplier</h4>
+                <p class="text-[11px] text-slate-500">Catat tagihan tempo, cicilan/pelunasan & jatuh tempo</p>
+              </div>
+              <button onclick="openDebtModal('debt')" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i>Catat Hutang
+              </button>
+            </div>
+            ${state.debts.length === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada catatan hutang.</div>` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                    <tr>
+                      <th class="px-4 py-3">Pihak / Supplier</th>
+                      <th class="px-4 py-3">Jatuh Tempo</th>
+                      <th class="px-4 py-3">Keterangan</th>
+                      <th class="px-4 py-3 text-right">Total</th>
+                      <th class="px-4 py-3 text-right">Sisa</th>
+                      <th class="px-4 py-3 text-center">Status</th>
+                      <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.debts.slice().reverse().map(d => {
+                      const rem = Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0));
+                      return `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(d.partyName)}</td>
+                          <td class="px-4 py-3 text-slate-500">${escapeHtml(d.dueDate || '-')}</td>
+                          <td class="px-4 py-3 text-slate-600">${escapeHtml(d.note || '-')}</td>
+                          <td class="px-4 py-3 text-right font-semibold">${rp(d.amount)}</td>
+                          <td class="px-4 py-3 text-right font-extrabold text-red-600">${rp(rem)}</td>
+                          <td class="px-4 py-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(d.status)}</span>
+                          </td>
+                          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                            ${d.status !== 'Lunas' ? `<button onclick="openPayDebtModal('debt', '${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold cursor-pointer">Bayar</button>` : ''}
+                            <button onclick="openDebtModal('debt', '${d.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteDebtItem('debt', '${d.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        `;
+      } else if (debtModuleTab === 'receivables') {
+        contentHtml = `
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm text-slate-900">Buku Piutang Pelanggan / Pihak Lain</h4>
+                <p class="text-[11px] text-slate-500">Pantau tagihan yang belum dibayar ke toko & terima cicilan</p>
+              </div>
+              <button onclick="openDebtModal('receivable')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i>Catat Piutang
+              </button>
+            </div>
+            ${state.receivables.length === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada catatan piutang.</div>` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                    <tr>
+                      <th class="px-4 py-3">Nama Pelanggan</th>
+                      <th class="px-4 py-3">Jatuh Tempo</th>
+                      <th class="px-4 py-3">Keterangan</th>
+                      <th class="px-4 py-3 text-right">Total</th>
+                      <th class="px-4 py-3 text-right">Sisa</th>
+                      <th class="px-4 py-3 text-center">Status</th>
+                      <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.receivables.slice().reverse().map(r => {
+                      const rem = Math.max(0, (Number(r.amount) || 0) - (Number(r.paidAmount) || 0));
+                      return `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(r.partyName)}</td>
+                          <td class="px-4 py-3 text-slate-500">${escapeHtml(r.dueDate || '-')}</td>
+                          <td class="px-4 py-3 text-slate-600">${escapeHtml(r.note || '-')}</td>
+                          <td class="px-4 py-3 text-right font-semibold">${rp(r.amount)}</td>
+                          <td class="px-4 py-3 text-right font-extrabold text-emerald-600">${rp(rem)}</td>
+                          <td class="px-4 py-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(r.status)}</span>
+                          </td>
+                          <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                            ${r.status !== 'Lunas' ? `<button onclick="openPayDebtModal('receivable', '${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold cursor-pointer">Terima</button>` : ''}
+                            <button onclick="openDebtModal('receivable', '${r.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteDebtItem('receivable', '${r.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        `;
+      } else {
+        contentHtml = `
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm text-slate-900">Riwayat Setoran Tunai ke Owner</h4>
+                <p class="text-[11px] text-slate-500">Catat penyerahan uang kas laci/toko ke Owner & otomatis masuk arus kas keluar</p>
+              </div>
+              <button onclick="openOwnerDepositModal()" class="px-3.5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i>Catat Setoran ke Owner
+              </button>
+            </div>
+            ${state.ownerDeposits.length === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada catatan setoran tunai ke Owner.</div>` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                    <tr>
+                      <th class="px-4 py-3">Tanggal</th>
+                      <th class="px-4 py-3">Penerima (Owner)</th>
+                      <th class="px-4 py-3">Metode</th>
+                      <th class="px-4 py-3">Catatan</th>
+                      <th class="px-4 py-3">Penyetor</th>
+                      <th class="px-4 py-3 text-right">Nominal</th>
+                      <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.ownerDeposits.slice().reverse().map(od => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${formatDateTime(od.date)}</td>
+                        <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(od.ownerName)}</td>
+                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-semibold text-[10px]">${escapeHtml(od.method || 'Tunai')}</span></td>
+                        <td class="px-4 py-3 text-slate-600">${escapeHtml(od.note || '-')}</td>
+                        <td class="px-4 py-3 text-slate-500">${escapeHtml(od.depositedBy || '-')}</td>
+                        <td class="px-4 py-3 text-right font-extrabold text-brand-600 whitespace-nowrap">${rp(od.amount)}</td>
+                        <td class="px-4 py-3 text-right">
+                          <button onclick="deleteOwnerDeposit('${od.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Sisa Hutang Aktif</div>
+              <div class="text-2xl font-extrabold text-red-600 mt-1">${rp(activeDebt)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">${state.debts.filter(d => d.status !== 'Lunas').length} tagihan belum lunas</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Sisa Piutang Aktif</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1">${rp(activeReceivable)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">${state.receivables.filter(r => r.status !== 'Lunas').length} tagihan belum diterima</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Setoran Owner Hari Ini</div>
+              <div class="text-2xl font-extrabold text-brand-600 mt-1">${rp(todayDeposits)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Tanggal ${todayPrefix}</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Akumulasi Setoran Owner</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${rp(totalDeposits)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">${state.ownerDeposits.length} kali setor</div>
+            </div>
+          </div>
+          ${tabsHtml}
+          ${contentHtml}
+        </div>
+      `;
+    }
+
+    function openDebtModal(kind, id = null) {
+      const isDebt = kind === 'debt';
+      const list = isDebt ? (state.debts || []) : (state.receivables || []);
+      const item = id ? list.find(x => x.id === id) : null;
+      const label = isDebt ? 'Hutang' : 'Piutang';
+
+      openModal(item ? `Edit ${label}` : `Catat ${label} Baru`, `
+        <form onsubmit="saveDebtItem(event, '${kind}', '${item ? item.id : ''}')" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold mb-1">${isDebt ? 'Nama Supplier / Pemberi Hutang' : 'Nama Pelanggan / Penghutang'}</label>
+            <input id="db-party" required value="${item ? escapeHtml(item.partyName) : ''}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold mb-1">Nominal (Rp)</label>
+              <input type="number" id="db-amount" min="1" required value="${item ? item.amount : ''}" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Jatuh Tempo</label>
+              <input type="date" id="db-due" value="${item ? (item.dueDate || '') : ''}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Keterangan</label>
+            <input id="db-note" value="${item ? escapeHtml(item.note || '') : ''}" placeholder="No. nota / jatuh tempo barang" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-semibold">Simpan</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveDebtItem(e, kind, id = '') {
+      e.preventDefault();
+      const isDebt = kind === 'debt';
+      if (isDebt && !state.debts) state.debts = [];
+      if (!isDebt && !state.receivables) state.receivables = [];
+      const list = isDebt ? state.debts : state.receivables;
+
+      const amount = Number(document.getElementById('db-amount').value) || 0;
+      const partyName = document.getElementById('db-party').value.trim();
+      const dueDate = document.getElementById('db-due').value;
+      const note = document.getElementById('db-note').value.trim();
+
+      if (id) {
+        const item = list.find(x => x.id === id);
+        if (item) {
+          item.partyName = partyName;
+          item.amount = amount;
+          item.dueDate = dueDate;
+          item.note = note;
+          const paid = Number(item.paidAmount) || 0;
+          item.status = paid >= amount ? 'Lunas' : 'Belum Lunas';
+        }
+      } else {
+        list.push({
+          id: genId(isDebt ? 'HTG' : 'PTG'),
+          date: new Date().toISOString(),
+          partyName,
+          amount,
+          paidAmount: 0,
+          dueDate,
+          note,
+          status: 'Belum Lunas'
+        });
+      }
+
+      saveState();
+      closeModal();
+      renderDebtsAndDeposits(document.getElementById('main-content'));
+      showToast('Catatan berhasil disimpan.', 'success');
+    }
+
+    function openPayDebtModal(kind, id) {
+      const isDebt = kind === 'debt';
+      const list = isDebt ? (state.debts || []) : (state.receivables || []);
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      const rem = Math.max(0, (Number(item.amount) || 0) - (Number(item.paidAmount) || 0));
+
+      openModal(isDebt ? 'Bayar / Cicil Hutang' : 'Terima Pembayaran Piutang', `
+        <form onsubmit="submitPayDebt(event, '${kind}', '${item.id}')" class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-800">${escapeHtml(item.partyName)}</div>
+            <div class="text-slate-500 mt-0.5">Sisa tagihan: <strong class="text-slate-900">${rp(rem)}</strong></div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Nominal Pembayaran (Rp)</label>
+            <input type="number" id="pay-db-amt" min="1" max="${rem}" value="${rem}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Konfirmasi</button>
+          </div>
+        </form>
+      `, 'max-w-sm');
+    }
+
+    function submitPayDebt(e, kind, id) {
+      e.preventDefault();
+      const isDebt = kind === 'debt';
+      const list = isDebt ? state.debts : state.receivables;
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      const payAmt = Number(document.getElementById('pay-db-amt').value) || 0;
+      item.paidAmount = Math.min(Number(item.amount) || 0, (Number(item.paidAmount) || 0) + payAmt);
+      if (item.paidAmount >= (Number(item.amount) || 0)) {
+        item.status = 'Lunas';
+      }
+
+      if (!state.pettyCash) state.pettyCash = [];
+      state.pettyCash.push({
+        id: genId('CASH'),
+        date: new Date().toISOString(),
+        type: isDebt ? 'out' : 'in',
+        category: isDebt ? 'Pembayaran Hutang' : 'Penerimaan Piutang',
+        amount: payAmt,
+        note: `${isDebt ? 'Bayar hutang' : 'Terima piutang'} ${item.partyName}`,
+        user: currentUser ? currentUser.name : 'Admin'
+      });
+
+      saveState();
+      closeModal();
+      renderDebtsAndDeposits(document.getElementById('main-content'));
+      showToast('Pembayaran tercatat & masuk arus kas.', 'success');
+    }
+
+    function deleteDebtItem(kind, id) {
+      const isDebt = kind === 'debt';
+      requestPinAuthorization(isDebt ? 'Hapus Hutang' : 'Hapus Piutang', () => {
+        if (isDebt) {
+          state.debts = (state.debts || []).filter(x => x.id !== id);
+        } else {
+          state.receivables = (state.receivables || []).filter(x => x.id !== id);
+        }
+        saveState();
+        renderDebtsAndDeposits(document.getElementById('main-content'));
+        showToast('Catatan dihapus.', 'info');
+      });
+    }
+
+    function openOwnerDepositModal() {
+      openModal('Catat Setoran Tunai ke Owner', `
+        <form onsubmit="saveOwnerDeposit(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold mb-1">Nama Owner / Penerima</label>
+            <input id="od-owner" required value="Owner DeOrange" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold mb-1">Nominal Setoran (Rp)</label>
+              <input type="number" id="od-amount" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Metode Penyerahan</label>
+              <select id="od-method" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                <option value="Tunai (Serah Terima)">Tunai (Serah Terima)</option>
+                <option value="Setor Tunai Bank">Setor Tunai Bank</option>
+                <option value="Transfer Kas">Transfer Kas</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Catatan</label>
+            <input id="od-note" placeholder="Contoh: Setoran omzet harian shift pagi" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-semibold">Simpan Setoran</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveOwnerDeposit(e) {
+      e.preventDefault();
+      if (!state.ownerDeposits) state.ownerDeposits = [];
+      state.ownerDeposits.push({
+        id: genId('STR'),
+        date: new Date().toISOString(),
+        ownerName: document.getElementById('od-owner').value.trim(),
+        amount: Number(document.getElementById('od-amount').value) || 0,
+        method: document.getElementById('od-method').value,
+        note: document.getElementById('od-note').value.trim() || '-',
+        depositedBy: currentUser ? currentUser.name : 'Admin'
+      });
+      saveState();
+      closeModal();
+      renderDebtsAndDeposits(document.getElementById('main-content'));
+      showToast('Setoran ke Owner berhasil dicatat.', 'success');
+    }
+
+    function deleteOwnerDeposit(id) {
+      requestPinAuthorization('Hapus Setoran ke Owner', () => {
+        state.ownerDeposits = (state.ownerDeposits || []).filter(x => x.id !== id);
+        saveState();
+        renderDebtsAndDeposits(document.getElementById('main-content'));
+        showToast('Catatan setoran ke Owner dihapus.', 'info');
+      });
     }
 
     function deleteTransaction(id) {
@@ -5158,8 +5997,7 @@ function deleteCashAdvance(id) {
       cleanupDom();
     }
 
-    initTheme();
-    initAuthScreen();
+    initStorageAndAuth();
   </script>
 </body>
 </html>
