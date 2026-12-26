@@ -1965,6 +1965,14 @@
           </div>
         </div>
       `;
+      if (document.getElementById('modal-overlay').classList.contains('hidden')) {
+        setTimeout(() => {
+          const inp = document.getElementById('pos-search-input');
+          if (inp && document.activeElement?.tagName.toLowerCase() !== 'input' && document.activeElement?.tagName.toLowerCase() !== 'select') {
+            inp.focus();
+          }
+        }, 30);
+      }
     }
 
     function handlePosSearch(val) {
@@ -2022,6 +2030,9 @@
         });
       }
       renderPOS(document.getElementById('main-content'));
+      if (document.getElementById('modal-overlay').classList.contains('hidden')) {
+        setTimeout(() => document.getElementById('pos-search-input')?.focus(), 20);
+      }
     }
 
     function updateCartQty(idx, delta) {
@@ -6370,6 +6381,115 @@
       reader.readAsText(file);
     }
 
+// === DELI S211 HARDWARE BARCODE WEDGE HANDLER ===
+const deliScannerConfig = {
+  enabled: true,
+  maxInterKeyMs: 60,     // jeda maksimal antar karakter scan hardware
+  minLength: 4,          // panjang minimal barcode/SKU
+  buffer: '',
+  lastKeyTime: 0,
+  flushTimer: null
+};
+
+function setDeliScannerStatus(text, isActive = true) {
+  const badge = document.getElementById('deli-scanner-status');
+  if (!badge) return;
+  badge.textContent = text;
+  badge.dataset.active = isActive ? '1' : '0';
+}
+
+function handleScannedBarcode(rawCode) {
+  const code = String(rawCode || '').trim();
+  if (code.length < deliScannerConfig.minLength) return;
+
+  setDeliScannerStatus(`Scan: ${code}`, true);
+
+  // Cari di tab POS jika tersedia
+  const posInput = document.querySelector('#pos-barcode-input, #pos-search-input, input[data-barcode-input="true"]');
+  if (posInput) {
+    posInput.value = code;
+    posInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  if (typeof state !== 'undefined' && Array.isArray(state.products)) {
+    const matched = state.products.find(p =>
+      String(p.barcode || '').trim() === code ||
+      String(p.sku || '').trim() === code ||
+      (Array.isArray(p.units) && p.units.some(u => String(u.barcode || '').trim() === code))
+    );
+
+    if (matched && typeof addToCart === 'function') {
+      addToCart(matched.id);
+      if (typeof showToast === 'function') showToast(`Barcode ${code}: ${matched.name}`, 'success');
+      return;
+    }
+  }
+
+  if (typeof handlePosSearch === 'function') {
+    handlePosSearch(code);
+  }
+}
+
+function initDeliBarcodeScanner() {
+  if (window.__deliScannerBound) return;
+  window.__deliScannerBound = true;
+
+  document.addEventListener('keydown', (e) => {
+    if (!deliScannerConfig.enabled) return;
+
+    // Abaikan shortcut sistem / kombinasi modifier
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+    const now = Date.now();
+    const elapsed = now - deliScannerConfig.lastKeyTime;
+    deliScannerConfig.lastKeyTime = now;
+
+    // Jika user sedang mengetik di field teks biasa (bukan input barcode), jangan cegat spasi/ketikan lambat
+    const activeEl = document.activeElement;
+    const isTextInput = activeEl && (
+      activeEl.tagName === 'TEXTAREA' ||
+      (activeEl.tagName === 'INPUT' && !['button', 'checkbox', 'radio'].includes(activeEl.type) && activeEl.dataset.barcodeInput !== 'true')
+    );
+
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      if (deliScannerConfig.buffer.length >= deliScannerConfig.minLength) {
+        e.preventDefault();
+        const code = deliScannerConfig.buffer;
+        deliScannerConfig.buffer = '';
+        clearTimeout(deliScannerConfig.flushTimer);
+        handleScannedBarcode(code);
+      } else {
+        deliScannerConfig.buffer = '';
+      }
+      return;
+    }
+
+    if (e.key.length === 1) {
+      if (elapsed > deliScannerConfig.maxInterKeyMs && !isTextInput) {
+        deliScannerConfig.buffer = '';
+      }
+      // Jika sedang di input non-barcode dan jedanya lambat, biarkan ketikan manual normal
+      if (isTextInput && elapsed > deliScannerConfig.maxInterKeyMs && deliScannerConfig.buffer.length === 0) {
+        return;
+      }
+
+      deliScannerConfig.buffer += e.key;
+      clearTimeout(deliScannerConfig.flushTimer);
+      deliScannerConfig.flushTimer = setTimeout(() => {
+        if (deliScannerConfig.buffer.length >= deliScannerConfig.minLength && !isTextInput) {
+          const code = deliScannerConfig.buffer;
+          deliScannerConfig.buffer = '';
+          handleScannedBarcode(code);
+        } else {
+          deliScannerConfig.buffer = '';
+        }
+      }, 140);
+    }
+  }, true);
+
+  setDeliScannerStatus('Scanner Siap (HID)', true);
+}
+
     // === SCANNER BARCODE KAMERA (HTML5-QRCODE) ===
     let cameraScannerInstance = null;
     let cameraScannerTarget = null;
@@ -6398,7 +6518,7 @@
     async function startCameraScanner() {
       const statusEl = document.getElementById('camera-scanner-status');
       if (typeof Html5Qrcode === 'undefined') {
-        if (statusEl) statusEl.textContent = 'Library kamera tidak tersedia. Gunakan scanner USB/ketik manual.';
+        if (statusEl) statusEl.textContent = 'Library kamera tidak dimuat (cek koneksi internet).';
         return;
       }
       if (isCameraScannerStarting) return;
@@ -6406,6 +6526,16 @@
 
       try {
         await stopCameraScanner();
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || cameras.length === 0) {
+          if (statusEl) statusEl.textContent = 'Tidak ada kamera terdeteksi di perangkat ini.';
+          return;
+        }
+
+        // Pilih kamera belakang jika ada, jika tidak gunakan kamera pertama (webcam laptop)
+        const backCam = cameras.find(c => /back|rear|environment/i.test(c.label));
+        const selectedCameraId = backCam ? backCam.id : cameras[0].id;
+
         cameraScannerInstance = new Html5Qrcode('camera-reader');
         const config = {
           fps: 10,
@@ -6422,18 +6552,16 @@
         };
 
         await cameraScannerInstance.start(
-          { facingMode: 'environment' },
+          selectedCameraId,
           config,
-          (decodedText) => {
-            handleCameraBarcodeDetected(decodedText);
-          },
+          (decodedText) => handleCameraBarcodeDetected(decodedText),
           () => {}
         );
-        if (statusEl) statusEl.textContent = 'Kamera aktif. Tahan barcode di dalam kotak.';
+        if (statusEl) statusEl.textContent = `Kamera aktif (${backCam ? backCam.label : cameras[0].label}). Arahkan barcode ke kotak.`;
       } catch (err) {
         console.warn('Camera scanner error:', err);
         if (statusEl) {
-          statusEl.textContent = 'Izin kamera ditolak / tidak ditemukan di perangkat ini.';
+          statusEl.textContent = 'Kamera gagal diakses. Pastikan izin kamera aktif & aplikasi dibuka via http://localhost atau HTTPS (bukan file://).';
         }
       } finally {
         isCameraScannerStarting = false;
@@ -6513,6 +6641,64 @@
         el.querySelector('span').textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       }
     }, 1000);
+
+    // === GLOBAL USB / BLUETOOTH BARCODE SCANNER LISTENER ===
+    let usbBarcodeBuffer = '';
+    let usbBarcodeLastTime = 0;
+
+    document.addEventListener('keydown', (e) => {
+      if (!currentUser) return;
+
+      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+      const activeId = document.activeElement ? document.activeElement.id : '';
+      const isTypingInOtherInput =
+        (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') &&
+        activeId !== 'pos-search-input' &&
+        activeId !== 'prod-sku';
+
+      if (isTypingInOtherInput) return;
+
+      const now = Date.now();
+      if (now - usbBarcodeLastTime > 80) {
+        usbBarcodeBuffer = '';
+      }
+      usbBarcodeLastTime = now;
+
+      if (e.key === 'Enter') {
+        if (usbBarcodeBuffer.length >= 3) {
+          e.preventDefault();
+          const scannedCode = usbBarcodeBuffer.trim();
+          usbBarcodeBuffer = '';
+
+          const prodSkuInput = document.getElementById('prod-sku');
+          if (prodSkuInput && !document.getElementById('modal-overlay').classList.contains('hidden')) {
+            prodSkuInput.value = scannedCode;
+            document.getElementById('prod-name')?.focus();
+            showToast(`Barcode terdeteksi: ${scannedCode}`, 'success');
+            return;
+          }
+
+          if (currentView === 'pos') {
+            const exact = state.products.find(p => (p.sku || '').toLowerCase() === scannedCode.toLowerCase());
+            if (exact) {
+              addToCart(exact.id);
+              posSearchQuery = '';
+              renderPOS(document.getElementById('main-content'));
+              showToast(`Scan masuk: ${exact.name}`, 'success');
+            } else {
+              posSearchQuery = scannedCode;
+              renderPOS(document.getElementById('main-content'));
+              showToast(`Barcode "${scannedCode}" belum terdaftar di produk.`, 'warning');
+            }
+            setTimeout(() => document.getElementById('pos-search-input')?.focus(), 30);
+          }
+        }
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (activeId !== 'pos-search-input' && activeId !== 'prod-sku') {
+          usbBarcodeBuffer += e.key;
+        }
+      }
+    });
 
     initStorageAndAuth();
   </script>
