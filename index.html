@@ -555,6 +555,7 @@
     const POS_MAX_ITEMS_PER_PAGE = 12;
     let productsTablePage = 1;
     const PRODUCTS_MAX_ITEMS_PER_PAGE = 12;
+    let productsSearchQuery = '';
     let opnameExpiryFilter = 'all';
     let customerSearchQuery = '';
 
@@ -2485,23 +2486,71 @@
       triggerReceiptPrint();
     }
 
+    function handleProductsSearch(val) {
+      productsSearchQuery = val;
+      productsTablePage = 1;
+      renderProducts(document.getElementById('main-content'));
+      const inp = document.getElementById('products-search-input');
+      if (inp) {
+        inp.focus();
+        const len = inp.value.length;
+        inp.setSelectionRange(len, len);
+      }
+    }
+
+    function clearProductsSearch() {
+      productsSearchQuery = '';
+      productsTablePage = 1;
+      renderProducts(document.getElementById('main-content'));
+      document.getElementById('products-search-input')?.focus();
+    }
+
     function renderProducts(el) {
-      const totalProducts = state.products.length;
+      const q = productsSearchQuery.trim().toLowerCase();
+      const filteredProducts = state.products.filter(p => {
+        if (!q) return true;
+        return (p.name || '').toLowerCase().includes(q) ||
+               (p.sku || '').toLowerCase().includes(q) ||
+               (p.category || '').toLowerCase().includes(q);
+      });
+
+      const totalProducts = filteredProducts.length;
       const totalPages = Math.max(1, Math.ceil(totalProducts / PRODUCTS_MAX_ITEMS_PER_PAGE));
       if (productsTablePage > totalPages) productsTablePage = totalPages;
       const startIdx = (productsTablePage - 1) * PRODUCTS_MAX_ITEMS_PER_PAGE;
-      const visibleProducts = state.products.slice(startIdx, startIdx + PRODUCTS_MAX_ITEMS_PER_PAGE);
+      const visibleProducts = filteredProducts.slice(startIdx, startIdx + PRODUCTS_MAX_ITEMS_PER_PAGE);
 
       el.innerHTML = `
         <div class="space-y-4 fade-in">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
             <div>
               <h3 class="font-bold text-sm text-slate-900">Daftar Produk (${state.products.length})</h3>
               <p class="text-[11px] text-slate-500">Mendukung konversi multi-satuan (misal beli Dus, jual Pcs) & aksi cepat stok</p>
             </div>
-            <button onclick="openProductModal()" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm">
-              <i class="fa-solid fa-plus"></i> Tambah Produk Baru
-            </button>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="flex gap-1.5">
+                <div class="relative flex-1 sm:w-64">
+                  <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-3"></i>
+                  <input type="text" id="products-search-input" value="${escapeHtml(productsSearchQuery)}"
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleProductsSearch(this.value); }"
+                    placeholder="Cari nama, SKU, atau kategori..."
+                    class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  ${productsSearchQuery ? `
+                    <button type="button" onclick="clearProductsSearch()" title="Hapus Pencarian"
+                      class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                      <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                  ` : ''}
+                </div>
+                <button type="button" onclick="handleProductsSearch(document.getElementById('products-search-input').value)"
+                  class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                  <i class="fa-solid fa-magnifying-glass"></i> Cari
+                </button>
+              </div>
+              <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap">
+                <i class="fa-solid fa-plus"></i> Tambah Produk Baru
+              </button>
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -2510,6 +2559,15 @@
                 <i class="fa-solid fa-boxes-stacked text-4xl mb-3 opacity-40"></i>
                 <p class="text-sm font-semibold text-slate-600">Belum Ada Produk</p>
                 <p class="text-xs mt-1">Klik tombol "Tambah Produk Baru" untuk mulai mengisi katalog toko.</p>
+              </div>
+            ` : filteredProducts.length === 0 ? `
+              <div class="p-12 text-center text-slate-400">
+                <i class="fa-solid fa-magnifying-glass text-3xl mb-2 opacity-40"></i>
+                <p class="text-sm font-semibold text-slate-600">Produk tidak ditemukan</p>
+                <p class="text-xs mt-1">Tidak ada hasil untuk pencarian "${escapeHtml(productsSearchQuery)}".</p>
+                <button type="button" onclick="clearProductsSearch()" class="mt-3 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                  Reset Pencarian
+                </button>
               </div>
             ` : `
               <div class="overflow-x-auto">
