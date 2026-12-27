@@ -177,9 +177,14 @@
         background: #fff !important;
         margin: 0 !important;
         padding: 0 !important;
+        width: auto !important;
         height: auto !important;
         min-height: 0 !important;
         overflow: visible !important;
+      }
+      body.printing-receipt {
+        margin: 0 !important;
+        padding: 0 !important;
       }
       body.printing-receipt #app-shell,
       body.printing-receipt #auth-screen,
@@ -188,19 +193,31 @@
       body.printing-receipt #print-report-area,
       body.printing-receipt .no-print {
         display: none !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
       body.printing-receipt #print-receipt-area {
         display: block !important;
-        position: static !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 54mm !important;
+        max-width: 54mm !important;
         margin: 0 !important;
-        padding: 2mm 3mm !important;
+        padding: 1.5mm 2mm 3mm 2mm !important;
+        box-sizing: border-box !important;
         background: #fff !important;
         color: #000 !important;
-        font-family: 'Courier New', Courier, monospace;
-        font-size: 11px;
-        line-height: 1.3;
-        page-break-after: avoid;
-        break-after: avoid;
+        font-family: 'Courier New', Courier, monospace !important;
+        font-size: 10.5px !important;
+        line-height: 1.25 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      body.printing-receipt #print-receipt-area img {
+        max-height: 36px !important;
+        max-width: 110px !important;
       }
       body.printing-report #app-shell,
       body.printing-report #auth-screen,
@@ -214,16 +231,13 @@
         display: block !important;
         position: static !important;
         width: 100% !important;
-        background: #fff;
-        color: #000;
-        padding: 16px;
-        font-family: 'Inter', sans-serif;
+        background: #fff !important;
+        color: #000 !important;
+        padding: 16px !important;
+        font-family: 'Inter', sans-serif !important;
       }
       .no-print {
         display: none !important;
-      }
-      @page {
-        margin: 0;
       }
     }
   </style>
@@ -498,7 +512,7 @@
           lowStockThreshold: 5,
           pointEarnPer: 10000,
           pointValue: 100,
-          receiptWidth: '80mm',
+          receiptWidth: '58mm',
           logoDataUrl: ''
         },
         users: [],
@@ -523,7 +537,8 @@
         employees: [],
         payrolls: [],
         serviceCatalog: [],
-        serviceOrders: []
+        serviceOrders: [],
+        damagedGoods: []
       };
     }
 
@@ -553,6 +568,9 @@
     let invStatusFilter = 'all';
     let cfTypeFilter = 'all';
     let cfSearchQuery = '';
+    let cfChannelFilter = 'all'; // 'all' | 'cash' | 'non-cash'
+    let cfCategoryFilter = 'all';
+    let cfIncludePOInCashflow = true;
     let opexTypeFilter = 'all';
     let opexCategoryFilter = 'all';
     let opexSearchQuery = '';
@@ -572,6 +590,11 @@
     let serviceActiveTab = 'orders';
     let serviceStatusFilter = 'all';
     let serviceSearchQuery = '';
+
+    // State Barang Rusak / Pemusnahan
+    let damageReasonFilter = 'all';
+    let damageDispositionFilter = 'all';
+    let damageSearchQuery = '';
 
     const IDB_DB_NAME = 'deorange_minimarket_pos_db';
     const IDB_STORE_NAME = 'app_state';
@@ -646,6 +669,7 @@
       merged.payrolls = Array.isArray(merged.payrolls) ? merged.payrolls : [];
       merged.serviceCatalog = Array.isArray(merged.serviceCatalog) ? merged.serviceCatalog : [];
       merged.serviceOrders = Array.isArray(merged.serviceOrders) ? merged.serviceOrders : [];
+      merged.damagedGoods = Array.isArray(merged.damagedGoods) ? merged.damagedGoods : [];
       return merged;
     }
 
@@ -827,6 +851,7 @@
       { id: 'services', label: 'Jasa & Laundry', icon: 'fa-soap', roles: ['Administrator', 'Supervisor', 'Kasir'] },
       { id: 'products', label: 'Produk & Multi-Satuan', icon: 'fa-boxes-stacked', roles: ['Administrator', 'Supervisor'] },
       { id: 'opname', label: 'Stok Opname & Expired', icon: 'fa-clipboard-check', roles: ['Administrator', 'Supervisor'] },
+      { id: 'damaged', label: 'Barang Rusak & Musnah', icon: 'fa-dumpster-fire', roles: ['Administrator', 'Supervisor'] },
       { id: 'purchasing', label: 'Pembelian (PO) & Supplier', icon: 'fa-truck-ramp-box', roles: ['Administrator', 'Supervisor'] },
       { id: 'shift', label: 'Shift & Arus Kas', icon: 'fa-wallet', roles: ['Administrator', 'Supervisor', 'Kasir'] },
       { id: 'payroll', label: 'Payroll Karyawan', icon: 'fa-money-check-dollar', roles: ['Administrator', 'Supervisor'] },
@@ -1340,11 +1365,53 @@
       showToast(`Status ${o.ticketNo} diubah ke ${nextStatus}.`, 'info');
     }
 
+    function applyPrintPageSize(widthMm, innerWidthMm) {
+      const area = document.getElementById('print-receipt-area');
+      if (!area) return;
+      area.style.width = innerWidthMm;
+      area.style.maxWidth = innerWidthMm;
+      let dynPage = document.getElementById('dynamic-print-page');
+      if (!dynPage) {
+        dynPage = document.createElement('style');
+        dynPage.id = 'dynamic-print-page';
+        document.head.appendChild(dynPage);
+      }
+      dynPage.textContent = `
+        @media print {
+          @page {
+            size: ${widthMm} auto;
+            margin: 0mm !important;
+          }
+          body.printing-receipt {
+            width: ${widthMm} !important;
+          }
+          body.printing-receipt #print-receipt-area {
+            width: ${innerWidthMm} !important;
+            max-width: ${innerWidthMm} !important;
+          }
+        }
+      `;
+    }
+
+    function triggerReceiptPrint() {
+      document.body.classList.add('printing-receipt');
+      const cleanup = () => {
+        document.body.classList.remove('printing-receipt');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
     function printServiceTicket(orderId) {
       const o = (state.serviceOrders || []).find(x => x.id === orderId);
       if (!o) return;
       const area = document.getElementById('print-receipt-area');
-      area.style.width = state.settings.receiptWidth === '58mm' ? '58mm' : '80mm';
+      const widthMm = state.settings.receiptWidth === '80mm' ? '80mm' : '58mm';
+      const innerWidthMm = widthMm === '58mm' ? '54mm' : '74mm';
+      applyPrintPageSize(widthMm, innerWidthMm);
       area.innerHTML = `
         <div style="text-align:center; margin-bottom:6px;">
           <div style="font-size:13px; font-weight:bold;">${escapeHtml(state.settings.storeName)}</div>
@@ -1365,8 +1432,7 @@
           <div>Sisa: <strong>${rp(o.remainingAmount)}</strong></div>
         </div>
       `;
-      document.body.classList.add('printing-receipt');
-      setTimeout(() => { window.print(); document.body.classList.remove('printing-receipt'); }, 200);
+      triggerReceiptPrint();
     }
 
     document.addEventListener('keydown', (e) => {
@@ -1434,6 +1500,7 @@
         services: ['Jasa & Laundry', 'Paket tarif, tiket antrean, DP/pelunasan & cetak tiket jasa'],
         products: ['Produk & Multi-Satuan', 'Kelola katalog barang, HPP, harga jual & konversi unit'],
         opname: ['Stok Opname & Kedaluwarsa', 'Pencocokan stok fisik vs sistem & pantauan FEFO'],
+        damaged: ['Barang Rusak & Pemusnahan', 'Catat barang rusak/expired, klaim retur supplier, diskon cuci gudang & berita acara pemusnahan'],
         purchasing: ['Pembelian (PO) & Supplier', 'Data pemasok dan barang masuk otomatis'],
         shift: ['Shift & Arus Kas', 'Buka/tutup shift, petty cash, kasbon & suntikan modal'],
         payroll: ['Payroll Karyawan', 'Kelola data karyawan, slip gaji bulanan, edit & cetak slip'],
@@ -1452,6 +1519,7 @@
         case 'services': renderServices(container); break;
         case 'products': renderProducts(container); break;
         case 'opname': renderOpname(container); break;
+        case 'damaged': renderDamagedGoods(container); break;
         case 'purchasing': renderPurchasing(container); break;
         case 'shift': renderShift(container); break;
         case 'payroll': renderPayroll(container); break;
@@ -1634,6 +1702,63 @@
       });
     }
 
+    function rollbackTransactionEffects(tx) {
+      if (!tx) return;
+
+      // 1. Kembalikan stok produk (lewati item jasa/laundry)
+      (tx.items || []).forEach(item => {
+        if (tx.sourceType === 'service' || String(item.name || '').startsWith('[Jasa]')) return;
+        const p = state.products.find(x => x.id === item.productId);
+        if (p) {
+          p.stock = (Number(p.stock) || 0) + (Number(item.qty) || 0);
+        }
+      });
+
+      // 2. Rollback poin & statistik member
+      if (tx.customerId) {
+        const c = state.customers.find(x => x.id === tx.customerId);
+        if (c) {
+          const earned = Math.floor((Number(tx.total) || 0) / (Number(state.settings.pointEarnPer) || 10000));
+          const refundedPoints = (Number(tx.pointDiscount) || 0) > 0
+            ? Math.ceil((Number(tx.pointDiscount) || 0) / (Number(state.settings.pointValue) || 100))
+            : 0;
+          c.points = Math.max(0, (Number(c.points) || 0) - earned + refundedPoints);
+          c.totalSpent = Math.max(0, (Number(c.totalSpent) || 0) - (Number(tx.total) || 0));
+          c.visitCount = Math.max(0, (Number(c.visitCount) || 0) - 1);
+        }
+      }
+
+      // 3. Bersihkan referensi transaksi pada order jasa/laundry jika ada
+      if (tx.serviceOrderId && Array.isArray(state.serviceOrders)) {
+        const order = state.serviceOrders.find(o => o.id === tx.serviceOrderId);
+        if (order && Array.isArray(order.linkedTxIds)) {
+          order.linkedTxIds = order.linkedTxIds.filter(id => id !== tx.id);
+        }
+      }
+    }
+
+    function deleteTransaction(txId) {
+      const tx = (state.transactions || []).find(t => t.id === txId);
+      if (!tx) {
+        showToast('Transaksi tidak ditemukan.', 'warning');
+        return;
+      }
+
+      requestPinAuthorization(`Hapus Riwayat Transaksi ${tx.invoiceNo}`, () => {
+        rollbackTransactionEffects(tx);
+        state.transactions = state.transactions.filter(t => t.id !== txId);
+        saveState();
+        updateShiftBadge();
+
+        if (currentView === 'reports') {
+          renderReports(document.getElementById('main-content'));
+        } else if (currentView === 'dashboard') {
+          renderDashboard(document.getElementById('main-content'));
+        }
+        showToast(`Transaksi ${tx.invoiceNo} dihapus & stok/poin dikembalikan.`, 'info');
+      });
+    }
+
     function renderDashboard(el) {
       const today = todayISO();
       const todayTx = state.transactions.filter(t => t.date.startsWith(today));
@@ -1755,6 +1880,7 @@
                         <th class="px-4 py-3">Waktu</th>
                         <th class="px-4 py-3">Pembayaran</th>
                         <th class="px-4 py-3 text-right">Total</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -1764,6 +1890,11 @@
                           <td class="px-4 py-3 text-slate-500">${formatDateTime(t.date)}</td>
                           <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-medium text-[10px]">${escapeHtml(t.payments.map(p => p.method).join(' + '))}</span></td>
                           <td class="px-4 py-3 text-right font-bold text-slate-900">${rp(t.total)}</td>
+                          <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button onclick="deleteTransaction('${t.id}')" title="Hapus Riwayat Transaksi (Perlu PIN)" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer">
+                              <i class="fa-solid fa-trash"></i>
+                            </button>
+                          </td>
                         </tr>
                       `).join('')}
                     </tbody>
@@ -2289,9 +2420,9 @@
       const area = document.getElementById('print-receipt-area');
       const s = state.settings;
       const logoSrc = getLogoSrc();
-      const widthMm = s.receiptWidth === '58mm' ? '58mm' : '80mm';
-      area.style.width = widthMm;
-      area.style.maxWidth = widthMm;
+      const widthMm = s.receiptWidth === '80mm' ? '80mm' : '58mm';
+      const innerWidthMm = widthMm === '58mm' ? '54mm' : '74mm';
+      applyPrintPageSize(widthMm, innerWidthMm);
       area.innerHTML = `
         <div style="text-align:center; margin-bottom:8px;">
           <img src="${escapeHtml(logoSrc)}" alt="Logo" onerror="this.style.display='none'" style="max-height:42px; max-width:120px; object-fit:contain; margin:0 auto 4px auto;" />
@@ -2327,11 +2458,7 @@
           ${escapeHtml(s.receiptFooter)}
         </div>
       `;
-      document.body.classList.add('printing-receipt');
-      setTimeout(() => {
-        window.print();
-        document.body.classList.remove('printing-receipt');
-      }, 200);
+      triggerReceiptPrint();
     }
 
     function renderProducts(el) {
@@ -2410,10 +2537,20 @@
       `;
     }
 
+    function generateAutoSKU() {
+      const rand = Math.floor(100000 + Math.random() * 900000);
+      const skuInput = document.getElementById('prod-sku');
+      if (skuInput) {
+        skuInput.value = '899' + rand;
+        document.getElementById('prod-name')?.focus();
+      }
+    }
+
     function openProductModal(id = null) {
       const p = id ? state.products.find(x => x.id === id) : {};
       const html = `
-        <form onsubmit="saveProduct(event, '${id || ''}')" class="space-y-3 text-xs">
+        <form id="product-form" onsubmit="saveProduct(event, '${id || ''}')" class="space-y-3 text-xs">
+          <input type="hidden" id="prod-save-action" value="close" />
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">SKU / Barcode</label>
@@ -2421,6 +2558,10 @@
                 <input type="text" id="prod-sku" required value="${escapeHtml(p.sku || '')}" placeholder="Scan / ketik 899..."
                   onkeydown="if(event.key==='Enter'){ event.preventDefault(); document.getElementById('prod-name').focus(); }"
                   class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                <button type="button" onclick="generateAutoSKU()" title="Generate SKU Otomatis"
+                  class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer font-semibold">
+                  Auto
+                </button>
                 <button type="button" onclick="openCameraScannerModal('product')" title="Scan Barcode ke SKU"
                   class="px-3 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 cursor-pointer">
                   <i class="fa-solid fa-camera"></i>
@@ -2476,9 +2617,24 @@
             <label class="block font-semibold text-slate-600 mb-1">Tanggal Kedaluwarsa (FEFO)</label>
             <input type="date" id="prod-exp" value="${p.expiryDate || ''}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-semibold">Simpan Produk</button>
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer">
+              Batal
+            </button>
+            ${!id ? `
+              <button type="submit" onclick="document.getElementById('prod-save-action').value='add_another'"
+                class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i>Simpan & Tambah Lagi
+              </button>
+            ` : ''}
+            <button type="submit" onclick="document.getElementById('prod-save-action').value='pos'"
+              class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
+              <i class="fa-solid fa-cash-register mr-1"></i>Simpan & Jual
+            </button>
+            <button type="submit" onclick="document.getElementById('prod-save-action').value='close'"
+              class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold cursor-pointer">
+              <i class="fa-solid fa-floppy-disk mr-1"></i>Simpan Produk
+            </button>
           </div>
         </form>
       `;
@@ -2487,6 +2643,7 @@
 
     function saveProduct(e, id) {
       e.preventDefault();
+      const action = document.getElementById('prod-save-action')?.value || 'close';
       const data = {
         id: id || genId('PRD'),
         sku: document.getElementById('prod-sku').value.trim(),
@@ -2508,13 +2665,32 @@
         state.products.push(data);
       }
       saveState();
+      showToast(`Produk "${data.name}" berhasil disimpan.`, 'success');
+
+      if (action === 'add_another') {
+        if (currentView === 'reports') {
+          renderReports(document.getElementById('main-content'));
+        } else {
+          renderProducts(document.getElementById('main-content'));
+        }
+        openProductModal();
+        setTimeout(() => document.getElementById('prod-sku')?.focus(), 50);
+        return;
+      }
+
       closeModal();
+
+      if (action === 'pos') {
+        navigateTo('pos');
+        if (data.stock > 0) addToCart(data.id);
+        return;
+      }
+
       if (currentView === 'reports') {
         renderReports(document.getElementById('main-content'));
       } else {
         renderProducts(document.getElementById('main-content'));
       }
-      showToast('Produk berhasil disimpan.', 'success');
     }
 
     function deleteProduct(id) {
@@ -5136,146 +5312,296 @@
       'Lain-lain'
     ];
 
-    function getCashflowEntries() {
+    function getPaymentChannel(method) {
+      const m = String(method || 'Tunai').toLowerCase();
+      if (m.includes('tunai') || m.includes('cash') || m.includes('laci')) return 'cash';
+      return 'non-cash';
+    }
+
+    function getCashflowEntries(options = {}) {
+      const includePO = options.includePO !== undefined ? options.includePO : cfIncludePOInCashflow;
       const entries = [];
 
-      state.transactions.forEach(t => {
-        const cashPaid = (t.payments || [])
-          .filter(p => p.method === 'Tunai')
+      // 1. Penjualan POS & Jasa (split Tunai vs Non-Tunai)
+      (state.transactions || []).forEach(t => {
+        const payments = Array.isArray(t.payments) && t.payments.length > 0
+          ? t.payments
+          : [{ method: 'Tunai', amount: Number(t.total) || 0 }];
+
+        const cashGross = payments
+          .filter(p => getPaymentChannel(p.method) === 'cash')
           .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-        const nonCashPaid = (Number(t.total) || 0) - cashPaid;
-        entries.push({
-          id: t.id,
-          date: t.date,
-          type: 'in',
-          category: 'Penjualan POS',
-          description: `Struk ${t.invoiceNo} (${t.payments.map(p => p.method).join(' + ')})`,
-          amount: Number(t.total) || 0,
-          cashImpact: Math.max(0, cashPaid - (Number(t.change) || 0)),
-          nonCashImpact: Math.max(0, nonCashPaid),
-          user: t.cashierName || '-'
-        });
+        const nonCashGross = payments
+          .filter(p => getPaymentChannel(p.method) !== 'cash')
+          .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+
+        const change = Number(t.change) || 0;
+        const cashNet = Math.max(0, cashGross - change);
+        const total = Number(t.total) || 0;
+
+        if (cashNet > 0) {
+          entries.push({
+            id: `${t.id}-CASH`,
+            date: t.date,
+            type: 'in',
+            channel: 'cash',
+            methodLabel: 'Tunai',
+            category: t.sourceType === 'service' ? 'Pendapatan Jasa (Tunai)' : 'Penjualan POS (Tunai)',
+            description: `Struk ${t.invoiceNo}${change > 0 ? ` (Kembalian ${rp(change)})` : ''}`,
+            amount: cashNet,
+            cashImpact: cashNet,
+            nonCashImpact: 0,
+            user: t.cashierName || '-'
+          });
+        }
+        if (nonCashGross > 0) {
+          const methods = payments.filter(p => getPaymentChannel(p.method) !== 'cash').map(p => p.method).join(' + ');
+          entries.push({
+            id: `${t.id}-NONCASH`,
+            date: t.date,
+            type: 'in',
+            channel: 'non-cash',
+            methodLabel: methods || 'Non-Tunai',
+            category: t.sourceType === 'service' ? 'Pendapatan Jasa (Non-Tunai)' : 'Penjualan POS (Non-Tunai)',
+            description: `Struk ${t.invoiceNo} (${methods})`,
+            amount: nonCashGross,
+            cashImpact: 0,
+            nonCashImpact: nonCashGross,
+            user: t.cashierName || '-'
+          });
+        }
+        if (cashNet === 0 && nonCashGross === 0 && total > 0) {
+          entries.push({
+            id: t.id,
+            date: t.date,
+            type: 'in',
+            channel: 'cash',
+            methodLabel: 'Tunai',
+            category: 'Penjualan POS',
+            description: `Struk ${t.invoiceNo}`,
+            amount: total,
+            cashImpact: total,
+            nonCashImpact: 0,
+            user: t.cashierName || '-'
+          });
+        }
       });
 
+      // 2. Suntikan Modal Pemilik
       (state.capitalInjections || []).forEach(m => {
+        const amt = Number(m.amount) || 0;
+        const ch = getPaymentChannel(m.method || 'Tunai');
         entries.push({
           id: m.id,
           date: m.date,
           type: 'in',
+          channel: ch,
+          methodLabel: m.method || 'Tunai',
           category: 'Suntikan Modal',
           description: `${m.source} — ${m.note || '-'}`,
-          amount: Number(m.amount) || 0,
-          cashImpact: Number(m.amount) || 0,
-          nonCashImpact: 0,
-          user: '-'
+          amount: amt,
+          cashImpact: ch === 'cash' ? amt : 0,
+          nonCashImpact: ch === 'non-cash' ? amt : 0,
+          user: m.user || '-'
         });
       });
 
+      // 3. Pelunasan Piutang Pelanggan
       (state.receivables || []).forEach(r => {
         (r.payments || []).forEach(py => {
+          const amt = Number(py.amount) || 0;
+          const ch = getPaymentChannel(py.method || 'Tunai');
           entries.push({
             id: py.id,
             date: py.date,
             type: 'in',
+            channel: ch,
+            methodLabel: py.method || 'Tunai',
             category: 'Pelunasan Piutang',
             description: `${r.debtor} (${py.method || 'Tunai'})`,
-            amount: Number(py.amount) || 0,
-            cashImpact: py.method === 'Tunai' ? (Number(py.amount) || 0) : 0,
-            nonCashImpact: py.method !== 'Tunai' ? (Number(py.amount) || 0) : 0,
-            user: '-'
+            amount: amt,
+            cashImpact: ch === 'cash' ? amt : 0,
+            nonCashImpact: ch === 'non-cash' ? amt : 0,
+            user: py.user || '-'
           });
         });
       });
 
+      // 4. Pengeluaran Operasional (Reguler & Insidental)
       (state.operationalExpenses || []).forEach(o => {
-        const isCash = (o.paymentMethod || 'Tunai') === 'Tunai';
+        const amt = Number(o.amount) || 0;
+        const ch = getPaymentChannel(o.paymentMethod || 'Tunai');
+        const kind = o.expenseType === 'insidental' ? 'Insidental' : 'Reguler';
         entries.push({
           id: o.id,
           date: o.date,
           type: 'out',
-          category: `Opex (${o.expenseType === 'insidental' ? 'Insidental' : 'Reguler'}) - ${o.category}`,
+          channel: ch,
+          methodLabel: o.paymentMethod || 'Tunai',
+          category: `Opex (${kind}) - ${o.category}`,
           description: o.description || '-',
-          amount: Number(o.amount) || 0,
-          cashImpact: isCash ? -(Number(o.amount) || 0) : 0,
-          nonCashImpact: !isCash ? -(Number(o.amount) || 0) : 0,
+          amount: amt,
+          cashImpact: ch === 'cash' ? -amt : 0,
+          nonCashImpact: ch === 'non-cash' ? -amt : 0,
           user: o.user || '-'
         });
       });
 
-      // Integrasi Payroll Dibayar yang belum tersinkron ke operationalExpenses (cegah double counting via opexId)
+      // 5. Payroll Dibayar yang belum tersinkron ke Opex
       (state.payrolls || []).forEach(p => {
         if (p.status !== 'Dibayar' || p.opexId) return;
-        const isCash = String(p.paymentMethod || '').toLowerCase().includes('tunai');
         const amt = Number(p.netSalary) || 0;
+        const ch = getPaymentChannel(p.paymentMethod || 'Transfer Bank');
         entries.push({
           id: p.id,
           date: p.paidAt || `${p.payDate || todayISO()}T12:00:00`,
           type: 'out',
+          channel: ch,
+          methodLabel: p.paymentMethod || 'Transfer Bank',
           category: 'Opex (Reguler) - Gaji & Upah Karyawan',
           description: `Payroll ${p.employeeName} (${p.period})`,
           amount: amt,
-          cashImpact: isCash ? -amt : 0,
-          nonCashImpact: !isCash ? -amt : 0,
+          cashImpact: ch === 'cash' ? -amt : 0,
+          nonCashImpact: ch === 'non-cash' ? -amt : 0,
           user: p.createdBy || '-'
         });
       });
 
+      // 6. Kasbon Karyawan
       (state.cashAdvances || []).forEach(k => {
+        const amt = Number(k.amount) || 0;
+        const ch = getPaymentChannel(k.method || 'Tunai');
         entries.push({
           id: k.id,
           date: k.date,
           type: 'out',
+          channel: ch,
+          methodLabel: k.method || 'Tunai',
           category: 'Kasbon Karyawan',
           description: `${k.employee} — ${k.note || '-'}`,
-          amount: Number(k.amount) || 0,
-          cashImpact: -(Number(k.amount) || 0),
-          nonCashImpact: 0,
-          user: '-'
+          amount: amt,
+          cashImpact: ch === 'cash' ? -amt : 0,
+          nonCashImpact: ch === 'non-cash' ? -amt : 0,
+          user: k.user || '-'
         });
       });
 
+      // 7. Pembayaran Hutang Supplier
       (state.debts || []).forEach(d => {
         (d.payments || []).forEach(py => {
+          const amt = Number(py.amount) || 0;
+          const ch = getPaymentChannel(py.method || 'Tunai');
           entries.push({
             id: py.id,
             date: py.date,
             type: 'out',
+            channel: ch,
+            methodLabel: py.method || 'Tunai',
             category: 'Pembayaran Hutang',
             description: `${d.creditor} (${py.method || 'Tunai'})`,
-            amount: Number(py.amount) || 0,
-            cashImpact: py.method === 'Tunai' ? -(Number(py.amount) || 0) : 0,
-            nonCashImpact: py.method !== 'Tunai' ? -(Number(py.amount) || 0) : 0,
-            user: '-'
+            amount: amt,
+            cashImpact: ch === 'cash' ? -amt : 0,
+            nonCashImpact: ch === 'non-cash' ? -amt : 0,
+            user: py.user || '-'
           });
         });
       });
 
+      // 8. Setoran ke Owner
       (state.ownerDeposits || []).forEach(o => {
-        const isCash = (o.method || 'Tunai') === 'Tunai';
+        const amt = Number(o.amount) || 0;
+        const ch = getPaymentChannel(o.method || 'Tunai');
         entries.push({
           id: o.id,
           date: o.date,
           type: 'out',
+          channel: ch,
+          methodLabel: o.method || 'Tunai',
           category: 'Setoran ke Owner',
           description: `${o.recipient || 'Owner'} — ${o.note || '-'}`,
-          amount: Number(o.amount) || 0,
-          cashImpact: isCash ? -(Number(o.amount) || 0) : 0,
-          nonCashImpact: !isCash ? -(Number(o.amount) || 0) : 0,
+          amount: amt,
+          cashImpact: ch === 'cash' ? -amt : 0,
+          nonCashImpact: ch === 'non-cash' ? -amt : 0,
           user: o.user || '-'
         });
       });
+
+      // 8b. Biaya Pemusnahan Barang Rusak (jika ada biaya disposal)
+      (state.damagedGoods || []).forEach(dg => {
+        const fee = Number(dg.disposalFee) || 0;
+        if (fee <= 0) return;
+        const ch = getPaymentChannel(dg.disposalPaymentMethod || 'Tunai');
+        entries.push({
+          id: `${dg.id}-DISPOSAL`,
+          date: dg.date,
+          type: 'out',
+          channel: ch,
+          methodLabel: dg.disposalPaymentMethod || 'Tunai',
+          category: 'Opex (Insidental) - Biaya Pemusnahan',
+          description: `${dg.docNo} • ${dg.productName} (${dg.qty} ${dg.unit})`,
+          amount: fee,
+          cashImpact: ch === 'cash' ? -fee : 0,
+          nonCashImpact: ch === 'non-cash' ? -fee : 0,
+          user: dg.user || '-'
+        });
+      });
+
+      // 9. Pembelian Barang (PO & Penerimaan Barang / GR)
+      if (includePO) {
+        (state.goodsReceipts || []).forEach(gr => {
+          const amt = Number(gr.totalAmount) || 0;
+          if (amt <= 0) return;
+          entries.push({
+            id: gr.id,
+            date: gr.date,
+            type: 'out',
+            channel: 'non-cash',
+            methodLabel: 'Faktur/PO',
+            category: 'Pembelian Barang (GR)',
+            description: `${gr.receiptNo} • ${gr.supplierName || 'Umum'}`,
+            amount: amt,
+            cashImpact: 0,
+            nonCashImpact: -amt,
+            user: gr.receivedBy || '-'
+          });
+        });
+        (state.purchaseOrders || []).forEach(po => {
+          const amt = Number(po.totalCost) || 0;
+          if (amt <= 0) return;
+          entries.push({
+            id: po.id,
+            date: po.date,
+            type: 'out',
+            channel: 'non-cash',
+            methodLabel: 'PO',
+            category: 'Pembelian Barang (PO)',
+            description: `${po.productName} (+${po.qtyAdded}) • ${po.supplierName || 'Umum'}`,
+            amount: amt,
+            cashImpact: 0,
+            nonCashImpact: -amt,
+            user: '-'
+          });
+        });
+      }
 
       return entries.sort((a, b) => new Date(b.date) - new Date(a.date));
     }
 
     function getFinancialBalanceSummary() {
-      const entries = getCashflowEntries();
+      const entries = getCashflowEntries({ includePO: cfIncludePOInCashflow });
       const totalIn = entries.filter(e => e.type === 'in').reduce((s, e) => s + e.amount, 0);
       const totalOut = entries.filter(e => e.type === 'out').reduce((s, e) => s + e.amount, 0);
-      const openingCash = (state.activeShift ? Number(state.activeShift.openingCash) || 0 : 0) +
+
+      const openingCash =
+        (state.activeShift ? Number(state.activeShift.openingCash) || 0 : 0) +
         (state.shifts || []).reduce((s, sh) => s + (Number(sh.openingCash) || 0), 0);
+
       const cashMovement = entries.reduce((s, e) => s + (e.cashImpact || 0), 0);
+      const nonCashMovement = entries.reduce((s, e) => s + (e.nonCashImpact || 0), 0);
+
       const cashAvailable = openingCash + cashMovement;
+      const nonCashAvailable = nonCashMovement;
+      const netBalance = cashAvailable + nonCashAvailable;
 
       const opexList = state.operationalExpenses || [];
       const opexRegular = opexList.filter(o => o.expenseType !== 'insidental').reduce((s, o) => s + (Number(o.amount) || 0), 0);
@@ -5283,144 +5609,481 @@
       const unsyncedPayrollPaid = (state.payrolls || [])
         .filter(p => p.status === 'Dibayar' && !p.opexId)
         .reduce((s, p) => s + (Number(p.netSalary) || 0), 0);
-      const opexTotal = opexRegular + opexIncidental + unsyncedPayrollPaid;
+      const disposalFeeTotal = (state.damagedGoods || []).reduce((s, dg) => s + (Number(dg.disposalFee) || 0), 0);
+      const opexTotal = opexRegular + opexIncidental + unsyncedPayrollPaid + disposalFeeTotal;
 
       const ownerDepositsTotal = (state.ownerDeposits || []).reduce((s, o) => s + (Number(o.amount) || 0), 0);
+
+      const byCategoryMap = new Map();
+      entries.forEach(e => {
+        const prev = byCategoryMap.get(e.category) || { category: e.category, type: e.type, count: 0, cash: 0, nonCash: 0, total: 0 };
+        prev.count += 1;
+        prev.cash += e.cashImpact || 0;
+        prev.nonCash += e.nonCashImpact || 0;
+        prev.total += e.type === 'in' ? e.amount : -e.amount;
+        byCategoryMap.set(e.category, prev);
+      });
 
       return {
         totalIn,
         totalOut,
-        netBalance: totalIn - totalOut,
+        openingCash,
+        cashMovement,
+        nonCashMovement,
         cashAvailable,
+        nonCashAvailable,
+        netBalance,
         opexRegular: opexRegular + unsyncedPayrollPaid,
         opexIncidental,
         opexTotal,
-        ownerDepositsTotal
+        ownerDepositsTotal,
+        byCategory: Array.from(byCategoryMap.values()).sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
       };
     }
 
-    function openOpexModal(editId = '') {
-      if (!state.operationalExpenses) state.operationalExpenses = [];
-      const existing = editId ? state.operationalExpenses.find(o => o.id === editId) : null;
+    // === MODUL BARANG RUSAK & PEMUSNAHAN ===
+    const DAMAGE_REASONS = [
+      'Rusak Kemasan / Penyok',
+      'Kadaluwarsa / Expired',
+      'Cacat Produksi',
+      'Tumpah / Bocor / Basah',
+      'Hama / Jamur / Busuk',
+      'Lain-lain'
+    ];
 
-      const dateVal = existing ? (existing.date || '').split('T')[0] : todayISO();
-      const typeVal = existing ? (existing.expenseType || 'reguler') : 'reguler';
-      const catVal = existing ? (existing.category || OPEX_CATEGORIES[0]) : OPEX_CATEGORIES[0];
-      const amtVal = existing ? existing.amount : '';
-      const methodVal = existing ? (existing.paymentMethod || 'Tunai') : 'Tunai';
-      const descVal = existing ? (existing.description || '') : '';
+    const DAMAGE_DISPOSITIONS = [
+      'Dimusnahkan',
+      'Retur Supplier',
+      'Klaim Asuransi',
+      'Cuci Gudang / Diskon',
+      'Menunggu Keputusan'
+    ];
 
-      openModal(existing ? 'Edit Pengeluaran Operasional' : 'Catat Pengeluaran Operasional', `
-        <form onsubmit="saveOpex(event, '${existing ? existing.id : ''}')" class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-semibold mb-1">Tanggal</label>
-              <input type="date" id="opx-date" required value="${dateVal}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Jenis Pengeluaran</label>
-              <select id="opx-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
-                <option value="reguler" ${typeVal === 'reguler' ? 'selected' : ''}>Reguler (Rutin/Bulanan)</option>
-                <option value="insidental" ${typeVal === 'insidental' ? 'selected' : ''}>Insidental (Mendadak/Khusus)</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-semibold mb-1">Kategori</label>
-              <select id="opx-cat" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-                ${OPEX_CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${catVal === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Metode Pembayaran</label>
-              <select id="opx-method" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-                <option value="Tunai" ${methodVal === 'Tunai' ? 'selected' : ''}>Tunai (Kas Laci)</option>
-                <option value="Transfer Bank" ${methodVal === 'Transfer Bank' ? 'selected' : ''}>Transfer Bank</option>
-                <option value="QRIS" ${methodVal === 'QRIS' ? 'selected' : ''}>QRIS</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">Nominal (Rp)</label>
-            <input type="number" id="opx-amt" min="1" required value="${amtVal}" placeholder="Contoh: 150000" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">Keterangan / Uraian</label>
-            <input id="opx-desc" required value="${escapeHtml(descVal)}" placeholder="Contoh: Bayar listrik PLN / Beli plastik HD" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-semibold cursor-pointer">Simpan</button>
-          </div>
-        </form>
-      `, 'max-w-lg');
+    function getDamageDispositionBadge(disp) {
+      const map = {
+        'Dimusnahkan': 'bg-red-100 text-red-700',
+        'Retur Supplier': 'bg-blue-50 text-blue-700',
+        'Klaim Asuransi': 'bg-purple-50 text-purple-700',
+        'Cuci Gudang / Diskon': 'bg-amber-50 text-amber-700',
+        'Menunggu Keputusan': 'bg-slate-100 text-slate-700'
+      };
+      return map[disp] || 'bg-slate-100 text-slate-600';
     }
 
-    function saveOpex(e, editId = '') {
+    function handleDamageSearch(val) {
+      damageSearchQuery = val;
+      const pos = document.getElementById('damage-search-input')?.selectionStart || val.length;
+      renderDamagedGoods(document.getElementById('main-content'));
+      const inp = document.getElementById('damage-search-input');
+      if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+    }
+
+    function renderDamagedGoods(el) {
+      if (!state.damagedGoods) state.damagedGoods = [];
+      const q = damageSearchQuery.trim().toLowerCase();
+
+      const filtered = state.damagedGoods.filter(d => {
+        if (damageReasonFilter !== 'all' && d.reason !== damageReasonFilter) return false;
+        if (damageDispositionFilter !== 'all' && d.disposition !== damageDispositionFilter) return false;
+        if (q && !`${d.docNo || ''} ${d.productName || ''} ${d.sku || ''} ${d.supplierName || ''} ${d.note || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).slice().reverse();
+
+      const totalQty = state.damagedGoods.reduce((s, d) => s + (Number(d.qty) || 0), 0);
+      const totalLossCost = state.damagedGoods.reduce((s, d) => s + (Number(d.lossValue) || 0), 0);
+      const totalDisposedCount = state.damagedGoods.filter(d => d.disposition === 'Dimusnahkan').length;
+      const totalReturnPending = state.damagedGoods.filter(d => d.disposition === 'Retur Supplier' && d.claimStatus !== 'Selesai').reduce((s, d) => s + (Number(d.lossValue) || 0), 0);
+
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Total Unit Rusak / Musnah</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalQty.toLocaleString('id-ID')}</div>
+              <div class="text-[11px] text-slate-500 mt-1">${state.damagedGoods.length} dokumen tercatat</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Estimasi Kerugian (HPP)</div>
+              <div class="text-2xl font-extrabold text-red-600 mt-1">${rp(totalLossCost)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Akumulasi nilai HPP</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Berita Acara Pemusnahan</div>
+              <div class="text-2xl font-extrabold text-brand-600 mt-1">${totalDisposedCount}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Siap cetak BA resmi</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200">
+              <div class="text-xs text-slate-500 font-semibold">Klaim Retur Tertunda</div>
+              <div class="text-2xl font-extrabold text-blue-600 mt-1">${rp(totalReturnPending)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Menunggu penyelesaian supplier</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+            <div class="flex flex-wrap gap-2 items-center flex-1">
+              <div class="relative flex-1 min-w-[190px]">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-3"></i>
+                <input id="damage-search-input" type="text" value="${escapeHtml(damageSearchQuery)}"
+                  oninput="handleDamageSearch(this.value)"
+                  placeholder="Cari no. BA / produk / SKU / supplier..."
+                  class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <select onchange="damageReasonFilter=this.value; renderDamagedGoods(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                <option value="all" ${damageReasonFilter === 'all' ? 'selected' : ''}>Semua Penyebab</option>
+                ${DAMAGE_REASONS.map(r => `<option value="${escapeHtml(r)}" ${damageReasonFilter === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
+              </select>
+              <select onchange="damageDispositionFilter=this.value; renderDamagedGoods(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                <option value="all" ${damageDispositionFilter === 'all' ? 'selected' : ''}>Semua Tindak Lanjut</option>
+                ${DAMAGE_DISPOSITIONS.map(d => `<option value="${escapeHtml(d)}" ${damageDispositionFilter === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportDamagedGoodsCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV
+              </button>
+              <button onclick="openDamagedGoodsModal()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i>Catat Barang Rusak / Musnah
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h4 class="font-bold text-sm text-slate-900">Daftar Barang Rusak & Pemusnahan (${filtered.length})</h4>
+              <span class="text-[11px] text-slate-500">Stok terpotong otomatis saat pencatatan</span>
+            </div>
+            ${filtered.length === 0 ? `
+              <div class="p-12 text-center text-xs text-slate-400">
+                <i class="fa-solid fa-dumpster-fire text-3xl mb-2 opacity-40"></i>
+                <p>Belum ada catatan barang rusak atau pemusnahan.</p>
+              </div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                    <tr>
+                      <th class="px-4 py-3">No. BA / Tgl</th>
+                      <th class="px-4 py-3">Produk</th>
+                      <th class="px-4 py-3 text-center">Qty</th>
+                      <th class="px-4 py-3">Penyebab</th>
+                      <th class="px-4 py-3 text-right">Nilai HPP</th>
+                      <th class="px-4 py-3 text-center">Tindak Lanjut</th>
+                      <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${filtered.map(d => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-mono font-bold text-slate-800 whitespace-nowrap">
+                          ${escapeHtml(d.docNo)}
+                          <div class="text-[10px] font-normal text-slate-400">${escapeHtml((d.date || '').split('T')[0])}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                          <div class="font-bold text-slate-800">${escapeHtml(d.productName)}</div>
+                          <div class="text-[10px] text-slate-500">SKU: ${escapeHtml(d.sku || '-')} • Supplier: ${escapeHtml(d.supplierName || '-')}</div>
+                        </td>
+                        <td class="px-4 py-3 text-center font-bold">${d.qty} ${escapeHtml(d.unit || 'Pcs')}</td>
+                        <td class="px-4 py-3 text-slate-600">${escapeHtml(d.reason)}</td>
+                        <td class="px-4 py-3 text-right font-bold text-red-600 whitespace-nowrap">${rp(d.lossValue)}</td>
+                        <td class="px-4 py-3 text-center">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getDamageDispositionBadge(d.disposition)}">${escapeHtml(d.disposition)}</span>
+                          ${d.disposition === 'Retur Supplier' ? `<div class="text-[10px] text-slate-500 mt-0.5">Klaim: ${escapeHtml(d.claimStatus || 'Pending')}</div>` : ''}
+                        </td>
+                        <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                          <button onclick="openDamagedGoodsDetailModal('${d.id}')" title="Detail" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 cursor-pointer">
+                            <i class="fa-solid fa-eye"></i>
+                          </button>
+                          <button onclick="printDamageReport('${d.id}')" title="Cetak Berita Acara" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+                            <i class="fa-solid fa-print"></i>
+                          </button>
+                          <button onclick="deleteDamagedGood('${d.id}')" title="Hapus & Kembalikan Stok (Perlu PIN)" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer">
+                            <i class="fa-solid fa-trash"></i>
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function openDamagedGoodsModal(presetProductId = '') {
+      if (!state.products || state.products.length === 0) {
+        showToast('Tambahkan produk terlebih dahulu di menu Produk.', 'warning');
+        return;
+      }
+      const selectedProd = presetProductId
+        ? state.products.find(x => x.id === presetProductId) || state.products[0]
+        : state.products[0];
+
+      openModal('Catat Barang Rusak / Pemusnahan', `
+        <form onsubmit="saveDamagedGood(event)" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block font-semibold mb-1">Produk</label>
+              <select id="dg-product" onchange="syncDamageCostPreview()" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+                ${state.products.map(p => `<option value="${p.id}" ${p.id === selectedProd.id ? 'selected' : ''}>${escapeHtml(p.name)} (Stok: ${p.stock} ${escapeHtml(p.baseUnit)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Tanggal</label>
+              <input type="date" id="dg-date" required value="${todayISO()}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block font-semibold mb-1">Qty Rusak</label>
+              <input type="number" id="dg-qty" min="1" value="1" required oninput="syncDamageCostPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Penyebab</label>
+              <select id="dg-reason" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                ${DAMAGE_REASONS.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Tindak Lanjut</label>
+              <select id="dg-disposition" onchange="toggleDamageDisposalFields()" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+                ${DAMAGE_DISPOSITIONS.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold mb-1">Supplier (Untuk Retur/Klaim)</label>
+              <select id="dg-supplier" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                <option value="Umum">Umum / Tidak Diketahui</option>
+                ${(state.suppliers || []).map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Saksi / Penanggung Jawab</label>
+              <input id="dg-witness" placeholder="Nama saksi pemusnahan" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+            </div>
+          </div>
+
+          <div id="dg-disposal-box" class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-red-50/60 border border-red-200">
+            <div>
+              <label class="block font-semibold text-red-800 mb-1">Biaya Pemusnahan (Rp)</label>
+              <input type="number" id="dg-fee" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-red-200 bg-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-red-800 mb-1">Metode Bayar Biaya</label>
+              <select id="dg-fee-method" class="w-full px-3 py-2 rounded-xl border border-red-200 bg-white">
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer Bank">Transfer Bank</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold mb-1">Catatan / Lokasi Kejadian</label>
+            <input id="dg-note" placeholder="Contoh: Jatuh di rak minuman, batch #12" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="font-semibold text-slate-600">Estimasi Kerugian HPP</span>
+            <span id="dg-loss-preview" class="text-base font-extrabold text-red-600">Rp 0</span>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold cursor-pointer">Simpan & Potong Stok</button>
+          </div>
+        </form>
+      `, 'max-w-xl');
+      syncDamageCostPreview();
+      toggleDamageDisposalFields();
+    }
+
+    function syncDamageCostPreview() {
+      const pid = document.getElementById('dg-product')?.value;
+      const qty = Math.max(0, Number(document.getElementById('dg-qty')?.value) || 0);
+      const p = (state.products || []).find(x => x.id === pid);
+      const loss = qty * (Number(p?.costPrice) || 0);
+      const el = document.getElementById('dg-loss-preview');
+      if (el) el.textContent = rp(loss);
+    }
+
+    function toggleDamageDisposalFields() {
+      const disp = document.getElementById('dg-disposition')?.value;
+      const box = document.getElementById('dg-disposal-box');
+      if (box) {
+        box.style.display = disp === 'Dimusnahkan' ? 'grid' : 'none';
+      }
+    }
+
+    function saveDamagedGood(e) {
       e.preventDefault();
-      if (!state.operationalExpenses) state.operationalExpenses = [];
+      if (!state.damagedGoods) state.damagedGoods = [];
+      const pid = document.getElementById('dg-product').value;
+      const p = (state.products || []).find(x => x.id === pid);
+      if (!p) return;
 
-      const dateStr = document.getElementById('opx-date').value || todayISO();
-      const expenseType = document.getElementById('opx-type').value;
-      const category = document.getElementById('opx-cat').value;
-      const paymentMethod = document.getElementById('opx-method').value;
-      const amount = Number(document.getElementById('opx-amt').value) || 0;
-      const description = document.getElementById('opx-desc').value.trim();
-
-      if (amount <= 0) {
-        showToast('Nominal pengeluaran harus lebih dari 0.', 'warning');
+      const qty = Math.max(1, Number(document.getElementById('dg-qty').value) || 1);
+      if (qty > (Number(p.stock) || 0)) {
+        showToast(`Qty rusak (${qty}) melebihi stok tersedia (${p.stock} ${p.baseUnit}).`, 'warning');
         return;
       }
 
-      if (editId) {
-        const idx = state.operationalExpenses.findIndex(o => o.id === editId);
-        if (idx >= 0) {
-          state.operationalExpenses[idx] = {
-            ...state.operationalExpenses[idx],
-            date: `${dateStr}T${new Date().toTimeString().split(' ')[0]}`,
-            expenseType,
-            category,
-            paymentMethod,
-            amount,
-            description
-          };
-          showToast('Pengeluaran operasional diperbarui.', 'success');
-        }
-      } else {
-        state.operationalExpenses.push({
-          id: genId('OPX'),
-          date: `${dateStr}T${new Date().toTimeString().split(' ')[0]}`,
-          expenseType,
-          category,
-          paymentMethod,
-          amount,
-          description,
-          user: currentUser ? currentUser.name : 'Admin'
-        });
-        showToast('Pengeluaran operasional berhasil dicatat.', 'success');
-      }
+      const dateStr = document.getElementById('dg-date').value || todayISO();
+      const reason = document.getElementById('dg-reason').value;
+      const disposition = document.getElementById('dg-disposition').value;
+      const supplierName = document.getElementById('dg-supplier').value;
+      const witness = document.getElementById('dg-witness').value.trim();
+      const note = document.getElementById('dg-note').value.trim();
+      const disposalFee = disposition === 'Dimusnahkan' ? Math.max(0, Number(document.getElementById('dg-fee')?.value) || 0) : 0;
+      const disposalPaymentMethod = document.getElementById('dg-fee-method')?.value || 'Tunai';
+
+      const prevStock = Number(p.stock) || 0;
+      p.stock = Math.max(0, prevStock - qty);
+
+      const unitCost = Number(p.costPrice) || 0;
+      const lossValue = qty * unitCost;
+      const docNo = 'BA-MSN/' + dateStr.slice(2).replace(/-/g, '') + '/' + String(state.damagedGoods.length + 1).padStart(4, '0');
+
+      const record = {
+        id: genId('DMG'),
+        docNo,
+        date: `${dateStr}T${new Date().toTimeString().split(' ')[0]}`,
+        productId: p.id,
+        sku: p.sku || '-',
+        productName: p.name,
+        unit: p.baseUnit || 'Pcs',
+        qty,
+        unitCost,
+        lossValue,
+        reason,
+        disposition,
+        claimStatus: disposition === 'Retur Supplier' ? 'Pending' : 'N/A',
+        supplierName,
+        witness,
+        disposalFee,
+        disposalPaymentMethod,
+        note,
+        user: currentUser ? currentUser.name : 'Admin'
+      };
+
+      state.damagedGoods.push(record);
+      state.stockOpnames.push({
+        id: genId('OPN'),
+        date: record.date,
+        productId: p.id,
+        productName: `${p.name} (${disposition} - ${reason})`,
+        systemStock: prevStock,
+        physicalStock: p.stock,
+        diff: -qty,
+        user: record.user
+      });
 
       saveState();
       closeModal();
-      if (currentView === 'reports') {
-        renderReports(document.getElementById('main-content'));
-      } else if (currentView === 'shift') {
-        renderShift(document.getElementById('main-content'));
-      }
+      renderDamagedGoods(document.getElementById('main-content'));
+      showToast(`Dokumen ${docNo} tersimpan & stok ${p.name} berkurang ${qty}.`, 'success');
     }
 
-    function deleteOpex(id) {
-      const o = (state.operationalExpenses || []).find(x => x.id === id);
-      if (!o) return;
-      requestPinAuthorization(`Hapus Pengeluaran (${o.category})`, () => {
-        state.operationalExpenses = state.operationalExpenses.filter(x => x.id !== id);
+    function openDamagedGoodsDetailModal(id) {
+      const d = (state.damagedGoods || []).find(x => x.id === id);
+      if (!d) return;
+      openModal(`Detail ${d.docNo}`, `
+        <div class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-2">
+            <div><span class="text-slate-500">Produk:</span><div class="font-bold text-slate-800">${escapeHtml(d.productName)}</div></div>
+            <div><span class="text-slate-500">Qty / Nilai HPP:</span><div class="font-bold text-red-600">${d.qty} ${escapeHtml(d.unit)} (${rp(d.lossValue)})</div></div>
+            <div><span class="text-slate-500">Penyebab:</span><div>${escapeHtml(d.reason)}</div></div>
+            <div><span class="text-slate-500">Supplier:</span><div>${escapeHtml(d.supplierName || '-')}</div></div>
+            <div><span class="text-slate-500">Saksi:</span><div>${escapeHtml(d.witness || '-')}</div></div>
+            <div><span class="text-slate-500">Biaya Musnah:</span><div>${rp(d.disposalFee || 0)}</div></div>
+          </div>
+          ${d.disposition === 'Retur Supplier' ? `
+            <div class="flex items-center justify-between p-3 rounded-xl bg-blue-50 border border-blue-200">
+              <span class="font-semibold text-blue-800">Status Klaim Retur:</span>
+              <select onchange="updateDamageClaimStatus('${d.id}', this.value)" class="px-2.5 py-1 rounded-lg border border-blue-200 bg-white font-semibold">
+                ${['Pending', 'Dikirim ke Supplier', 'Selesai', 'Ditolak'].map(st => `<option value="${st}" ${(d.claimStatus || 'Pending') === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+          ${d.note ? `<div class="text-slate-600">Catatan: ${escapeHtml(d.note)}</div>` : ''}
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="printDamageReport('${d.id}')" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-semibold cursor-pointer"><i class="fa-solid fa-print mr-1"></i>Cetak BA</button>
+            <button onclick="closeModal()" class="px-3.5 py-2 rounded-xl border border-slate-200">Tutup</button>
+          </div>
+        </div>
+      `, 'max-w-lg');
+    }
+
+    function updateDamageClaimStatus(id, status) {
+      const d = (state.damagedGoods || []).find(x => x.id === id);
+      if (!d) return;
+      d.claimStatus = status;
+      saveState();
+      renderDamagedGoods(document.getElementById('main-content'));
+      showToast(`Status klaim ${d.docNo} diubah ke ${status}.`, 'info');
+    }
+
+    function deleteDamagedGood(id) {
+      const d = (state.damagedGoods || []).find(x => x.id === id);
+      if (!d) return;
+      requestPinAuthorization(`Hapus ${d.docNo} & Kembalikan Stok`, () => {
+        const p = (state.products || []).find(x => x.id === d.productId);
+        if (p) p.stock = (Number(p.stock) || 0) + (Number(d.qty) || 0);
+        state.damagedGoods = state.damagedGoods.filter(x => x.id !== id);
         saveState();
-        if (currentView === 'reports') {
-          renderReports(document.getElementById('main-content'));
-        }
-        showToast('Catatan pengeluaran dihapus.', 'info');
+        renderDamagedGoods(document.getElementById('main-content'));
+        showToast(`${d.docNo} dihapus & stok ${d.productName} dikembalikan.`, 'info');
       });
+    }
+
+    function printDamageReport(id) {
+      const d = (state.damagedGoods || []).find(x => x.id === id);
+      if (!d) return;
+      const area = document.getElementById('print-report-area');
+      area.innerHTML = `
+        <div style="max-width:640px; margin:0 auto; border:1px solid #cbd5e1; padding:24px; font-family:Inter,sans-serif;">
+          <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
+            <div style="font-size:18px; font-weight:800;">${escapeHtml(state.settings.storeName)}</div>
+            <div style="font-size:12px; color:#475569;">BERITA ACARA BARANG RUSAK / PEMUSNAHAN • ${escapeHtml(d.docNo)}</div>
+          </div>
+          <div style="font-size:11px; line-height:1.6; margin-bottom:14px;">
+            <div><strong>Tanggal:</strong> ${escapeHtml((d.date || '').split('T')[0])}</div>
+            <div><strong>Produk:</strong> ${escapeHtml(d.productName)} (SKU: ${escapeHtml(d.sku || '-')})</div>
+            <div><strong>Jumlah:</strong> ${d.qty} ${escapeHtml(d.unit || 'Pcs')} • <strong>Estimasi HPP:</strong> ${rp(d.lossValue)}</div>
+            <div><strong>Penyebab:</strong> ${escapeHtml(d.reason)} • <strong>Tindak Lanjut:</strong> ${escapeHtml(d.disposition)}</div>
+            <div><strong>Supplier:</strong> ${escapeHtml(d.supplierName || '-')} • <strong>Biaya Pemusnahan:</strong> ${rp(d.disposalFee || 0)}</div>
+            <div><strong>Catatan:</strong> ${escapeHtml(d.note || '-')}</div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-top:32px; text-align:center; font-size:11px;">
+            <div><div>Petugas Pencatat</div><div style="margin-top:44px; border-top:1px solid #334155;">${escapeHtml(d.user || '-')}</div></div>
+            <div><div>Saksi</div><div style="margin-top:44px; border-top:1px solid #334155;">${escapeHtml(d.witness || '_________________')}</div></div>
+            <div><div>Mengetahui (Supervisor/Admin)</div><div style="margin-top:44px; border-top:1px solid #334155;">_________________</div></div>
+          </div>
+        </div>
+      `;
+      document.body.classList.add('printing-report');
+      setTimeout(() => {
+        window.print();
+        document.body.classList.remove('printing-report');
+      }, 200);
+    }
+
+    function exportDamagedGoodsCSV() {
+      const list = state.damagedGoods || [];
+      if (list.length === 0) {
+        showToast('Belum ada data barang rusak untuk diekspor.', 'warning');
+        return;
+      }
+      const header = ['No. BA', 'Tanggal', 'SKU', 'Produk', 'Qty', 'Satuan', 'HPP/Unit', 'Nilai HPP', 'Penyebab', 'Tindak Lanjut', 'Status Klaim', 'Supplier', 'Biaya Musnah', 'Petugas'];
+      const rows = list.map(d => [
+        d.docNo, (d.date || '').split('T')[0], d.sku, d.productName, d.qty, d.unit,
+        d.unitCost, d.lossValue, d.reason, d.disposition, d.claimStatus, d.supplierName, d.disposalFee, d.user
+      ]);
+      downloadCSVFile(`barang_rusak_pemusnahan_${todayISO()}.csv`, header, rows);
     }
 
     // === LAPORAN & ANALITIK ===
@@ -5512,7 +6175,7 @@
                       <th class="px-4 py-3">Kasir</th>
                       <th class="px-4 py-3 text-right">Total</th>
                       <th class="px-4 py-3 text-right">Laba</th>
-                      <th class="px-4 py-3 text-right">Struk</th>
+                      <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
@@ -5523,7 +6186,10 @@
                         <td class="px-4 py-3 text-slate-600">${escapeHtml(t.cashierName)}</td>
                         <td class="px-4 py-3 text-right font-bold">${rp(t.total)}</td>
                         <td class="px-4 py-3 text-right font-semibold text-emerald-600">${rp(t.total - t.totalCost)}</td>
-                        <td class="px-4 py-3 text-right"><button onclick='printReceipt(${JSON.stringify(t).replace(/'/g, "&#39;")})' class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="fa-solid fa-print"></i></button></td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                          <button onclick='printReceipt(${JSON.stringify(t).replace(/'/g, "&#39;")})' title="Cetak Struk" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"><i class="fa-solid fa-print"></i></button>
+                          <button onclick="deleteTransaction('${t.id}')" title="Hapus Riwayat Transaksi (Perlu PIN)" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        </td>
                       </tr>
                     `).join('')}
                   </tbody>
@@ -5896,62 +6562,156 @@
           </div>
         `;
       } else if (reportActiveTab === 'cashflow') {
-        const entries = getCashflowEntries().filter(e => {
-          const d = (e.date || '').split('T')[0];
-          if (reportDateFrom && d < reportDateFrom) return false;
-          if (reportDateTo && d > reportDateTo) return false;
-          if (cfTypeFilter !== 'all' && e.type !== cfTypeFilter) return false;
-          if (cfSearchQuery.trim()) {
-            const q = cfSearchQuery.toLowerCase();
-            if (!`${e.category} ${e.description}`.toLowerCase().includes(q)) return false;
-          }
-          return true;
-        });
+        const allEntries = getCashflowEntries({ includePO: cfIncludePOInCashflow });
+        const categories = Array.from(new Set(allEntries.map(e => e.category))).sort();
+
+        const filteredChrono = allEntries
+          .filter(e => {
+            const d = (e.date || '').split('T')[0];
+            if (reportDateFrom && d < reportDateFrom) return false;
+            if (reportDateTo && d > reportDateTo) return false;
+            if (cfTypeFilter !== 'all' && e.type !== cfTypeFilter) return false;
+            if (cfChannelFilter !== 'all' && e.channel !== cfChannelFilter) return false;
+            if (cfCategoryFilter !== 'all' && e.category !== cfCategoryFilter) return false;
+            if (cfSearchQuery.trim()) {
+              const q = cfSearchQuery.toLowerCase();
+              if (!`${e.category} ${e.description} ${e.methodLabel || ''} ${e.user || ''}`.toLowerCase().includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        let runningBalance = bal.openingCash;
+        const entriesWithBalance = filteredChrono.map(e => {
+          const delta = e.type === 'in' ? e.amount : -e.amount;
+          runningBalance += delta;
+          return { ...e, delta, runningBalance };
+        }).reverse();
+
+        const periodIn = filteredChrono.filter(e => e.type === 'in').reduce((s, e) => s + e.amount, 0);
+        const periodOut = filteredChrono.filter(e => e.type === 'out').reduce((s, e) => s + e.amount, 0);
 
         tabContent = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Total Kas Masuk</div><div class="text-2xl font-extrabold text-emerald-600 mt-1">${rp(bal.totalIn)}</div></div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Total Kas Keluar</div><div class="text-2xl font-extrabold text-red-600 mt-1">${rp(bal.totalOut)}</div></div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Saldo Bersih Keseluruhan</div><div class="text-2xl font-extrabold ${bal.netBalance >= 0 ? 'text-blue-600' : 'text-red-600'} mt-1">${rp(bal.netBalance)}</div></div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Estimasi Kas Tunai</div><div class="text-2xl font-extrabold ${bal.cashAvailable >= 0 ? 'text-brand-600' : 'text-red-600'} mt-1">${rp(bal.cashAvailable)}</div></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200">
+              <div class="text-[11px] text-slate-500 font-semibold">Modal Awal Shift</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1">${rp(bal.openingCash)}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${state.activeShift ? 'Termasuk shift aktif' : 'Shift tertutup'}</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200">
+              <div class="text-[11px] text-slate-500 font-semibold">Saldo Kas Tunai</div>
+              <div class="text-xl font-extrabold ${bal.cashAvailable >= 0 ? 'text-emerald-600' : 'text-red-600'} mt-1">${rp(bal.cashAvailable)}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Mutasi: ${bal.cashMovement >= 0 ? '+' : ''}${rp(bal.cashMovement)}</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200">
+              <div class="text-[11px] text-slate-500 font-semibold">Saldo Non-Tunai / Bank</div>
+              <div class="text-xl font-extrabold ${bal.nonCashAvailable >= 0 ? 'text-blue-600' : 'text-red-600'} mt-1">${rp(bal.nonCashAvailable)}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">QRIS / Transfer / Debit</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200">
+              <div class="text-[11px] text-slate-500 font-semibold">Saldo Bersih Gabungan</div>
+              <div class="text-xl font-extrabold ${bal.netBalance >= 0 ? 'text-brand-600' : 'text-red-600'} mt-1">${rp(bal.netBalance)}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Masuk ${rp(bal.totalIn)} • Keluar ${rp(bal.totalOut)}</div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200">
+              <div class="text-[11px] text-slate-500 font-semibold">Net Filter Aktif</div>
+              <div class="text-xl font-extrabold ${(periodIn - periodOut) >= 0 ? 'text-emerald-600' : 'text-red-600'} mt-1">${rp(periodIn - periodOut)}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">+${rp(periodIn)} / -${rp(periodOut)}</div>
+            </div>
           </div>
 
           <div class="bg-white p-4 rounded-2xl border border-slate-200 mt-4 flex flex-wrap gap-2 items-center justify-between">
             <div class="flex flex-wrap gap-2 flex-1">
               <div class="relative flex-1 min-w-[180px]">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-2.5"></i>
-                <input id="cf-search-input" type="text" value="${escapeHtml(cfSearchQuery)}" oninput="handleCfSearch(this.value)" placeholder="Cari mutasi kas..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                <input id="cf-search-input" type="text" value="${escapeHtml(cfSearchQuery)}" oninput="handleCfSearch(this.value)" placeholder="Cari mutasi, no. struk, metode, petugas..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs" />
               </div>
               <select onchange="cfTypeFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
-                <option value="all" ${cfTypeFilter === 'all' ? 'selected' : ''}>Semua Mutasi</option>
+                <option value="all" ${cfTypeFilter === 'all' ? 'selected' : ''}>Semua Jenis</option>
                 <option value="in" ${cfTypeFilter === 'in' ? 'selected' : ''}>Kas Masuk</option>
                 <option value="out" ${cfTypeFilter === 'out' ? 'selected' : ''}>Kas Keluar</option>
               </select>
+              <select onchange="cfChannelFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                <option value="all" ${cfChannelFilter === 'all' ? 'selected' : ''}>Tunai & Non-Tunai</option>
+                <option value="cash" ${cfChannelFilter === 'cash' ? 'selected' : ''}>Tunai Saja</option>
+                <option value="non-cash" ${cfChannelFilter === 'non-cash' ? 'selected' : ''}>Non-Tunai / Bank</option>
+              </select>
+              <select onchange="cfCategoryFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                <option value="all">Semua Kategori</option>
+                ${categories.map(c => `<option value="${escapeHtml(c)}" ${cfCategoryFilter === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+              <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" ${cfIncludePOInCashflow ? 'checked' : ''} onchange="cfIncludePOInCashflow=this.checked; renderReports(document.getElementById('main-content'));" />
+                <span>Sertakan PO/GR</span>
+              </label>
             </div>
             <button onclick="exportCashflowCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV</button>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mt-4">
-            ${entries.length === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada mutasi arus kas pada filter ini.</div>` : `
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h4 class="font-bold text-sm text-slate-900">Ringkasan Mutasi Per Kategori</h4>
+              <span class="text-[11px] text-slate-500">${bal.byCategory.length} kategori</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                  <tr>
+                    <th class="px-4 py-2.5">Kategori</th>
+                    <th class="px-4 py-2.5 text-center">Jumlah Entri</th>
+                    <th class="px-4 py-2.5 text-right">Dampak Tunai</th>
+                    <th class="px-4 py-2.5 text-right">Dampak Non-Tunai</th>
+                    <th class="px-4 py-2.5 text-right">Net</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${bal.byCategory.map(c => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-2.5 font-semibold text-slate-800">${escapeHtml(c.category)}</td>
+                      <td class="px-4 py-2.5 text-center text-slate-500">${c.count}</td>
+                      <td class="px-4 py-2.5 text-right font-semibold ${c.cash >= 0 ? 'text-emerald-600' : 'text-red-600'}">${c.cash >= 0 ? '+' : ''}${rp(c.cash)}</td>
+                      <td class="px-4 py-2.5 text-right font-semibold ${c.nonCash >= 0 ? 'text-blue-600' : 'text-red-600'}">${c.nonCash >= 0 ? '+' : ''}${rp(c.nonCash)}</td>
+                      <td class="px-4 py-2.5 text-right font-extrabold ${c.total >= 0 ? 'text-emerald-600' : 'text-red-600'}">${c.total >= 0 ? '+' : ''}${rp(c.total)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mt-4">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h4 class="font-bold text-sm text-slate-900">Buku Besar Arus Kas (${entriesWithBalance.length} mutasi)</h4>
+              <span class="text-[11px] text-slate-500">Termasuk saldo berjalan</span>
+            </div>
+            ${entriesWithBalance.length === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada mutasi arus kas pada filter ini.</div>` : `
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                   <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
                     <tr>
                       <th class="px-4 py-3">Tanggal</th>
-                      <th class="px-4 py-3">Jenis</th>
+                      <th class="px-4 py-3">Kanal</th>
                       <th class="px-4 py-3">Kategori</th>
                       <th class="px-4 py-3">Uraian</th>
-                      <th class="px-4 py-3 text-right">Nominal</th>
+                      <th class="px-4 py-3">Petugas</th>
+                      <th class="px-4 py-3 text-right">Mutasi</th>
+                      <th class="px-4 py-3 text-right">Saldo Berjalan</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
-                    ${entries.map(e => `
+                    ${entriesWithBalance.map(e => `
                       <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${formatDateTime(e.date)}</td>
-                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${e.type === 'in' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}">${e.type === 'in' ? 'Masuk' : 'Keluar'}</span></td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${e.channel === 'cash' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">
+                            ${escapeHtml(e.methodLabel || (e.channel === 'cash' ? 'Tunai' : 'Non-Tunai'))}
+                          </span>
+                        </td>
                         <td class="px-4 py-3 font-semibold text-slate-800">${escapeHtml(e.category)}</td>
                         <td class="px-4 py-3 text-slate-600">${escapeHtml(e.description)}</td>
-                        <td class="px-4 py-3 text-right font-bold ${e.type === 'in' ? 'text-emerald-600' : 'text-red-600'}">${e.type === 'in' ? '+' : '-'}${rp(e.amount)}</td>
+                        <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${escapeHtml(e.user || '-')}</td>
+                        <td class="px-4 py-3 text-right font-bold whitespace-nowrap ${e.type === 'in' ? 'text-emerald-600' : 'text-red-600'}">${e.type === 'in' ? '+' : '-'}${rp(e.amount)}</td>
+                        <td class="px-4 py-3 text-right font-extrabold whitespace-nowrap ${e.runningBalance >= 0 ? 'text-slate-900' : 'text-red-600'}">${rp(e.runningBalance)}</td>
                       </tr>
                     `).join('')}
                   </tbody>
@@ -5959,8 +6719,7 @@
               </div>
             `}
           </div>
-        `;
-      }
+        `;      }
 
       el.innerHTML = `
         <div class="space-y-4 fade-in">
@@ -6054,8 +6813,14 @@
     }
 
     function exportCashflowCSV() {
-      const rows = getCashflowEntries().map(e => [e.id, e.date, e.type, e.category, e.description, e.amount]);
-      downloadCSVFile(`arus_kas_${todayISO()}.csv`, ['ID', 'Tanggal', 'Jenis', 'Kategori', 'Uraian', 'Nominal'], rows);
+      const entries = getCashflowEntries({ includePO: cfIncludePOInCashflow }).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+      const bal = getFinancialBalanceSummary();
+      let running = bal.openingCash;
+      const rows = entries.map(e => {
+        running += (e.type === 'in' ? e.amount : -e.amount);
+        return [e.id, e.date, e.type === 'in' ? 'Masuk' : 'Keluar', e.channel, e.methodLabel || '-', e.category, e.description, e.user || '-', e.amount, running];
+      });
+      downloadCSVFile(`arus_kas_${todayISO()}.csv`, ['ID', 'Tanggal', 'Jenis', 'Kanal', 'Metode', 'Kategori', 'Uraian', 'Petugas', 'Nominal', 'Saldo Berjalan'], rows);
     }
 
     function printReport() {
