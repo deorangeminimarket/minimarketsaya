@@ -566,6 +566,8 @@
     let itemReportSearch = '';
     let itemReportCategory = 'all';
     let itemReportSort = 'revenue';
+    let itemReportPage = 1;
+    const REPORT_ITEMS_MAX_PER_PAGE = 7;
     let categoryReportSearch = '';
     let categoryReportSort = 'revenue';
     let invSearchQuery = '';
@@ -6208,6 +6210,7 @@
 
     function handleItemReportSearch(val) {
       itemReportSearch = val;
+      itemReportPage = 1;
       const pos = document.getElementById('item-report-search')?.selectionStart || val.length;
       renderReports(document.getElementById('main-content'));
       const inp = document.getElementById('item-report-search');
@@ -6345,6 +6348,12 @@
         const totalQty = itemRows.reduce((s, r) => s + r.qty, 0);
         const totalItemRev = itemRows.reduce((s, r) => s + r.revenue, 0);
         const totalItemProfit = itemRows.reduce((s, r) => s + r.profit, 0);
+        const totalItemRows = itemRows.length;
+        const totalItemPages = Math.max(1, Math.ceil(totalItemRows / REPORT_ITEMS_MAX_PER_PAGE));
+        if (itemReportPage > totalItemPages) itemReportPage = totalItemPages;
+        const itemStartIdx = (itemReportPage - 1) * REPORT_ITEMS_MAX_PER_PAGE;
+        const visibleItemRows = itemRows.slice(itemStartIdx, itemStartIdx + REPORT_ITEMS_MAX_PER_PAGE);
+
 
         tabContent = `
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -6359,11 +6368,11 @@
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-2.5"></i>
                 <input id="item-report-search" type="text" value="${escapeHtml(itemReportSearch)}" oninput="handleItemReportSearch(this.value)" placeholder="Cari nama / SKU barang..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs" />
               </div>
-              <select onchange="itemReportCategory=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              <select onchange="itemReportCategory=this.value; itemReportPage=1; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                 <option value="all">Semua Kategori</option>
                 ${state.categories.map(c => `<option value="${escapeHtml(c)}" ${itemReportCategory === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
               </select>
-              <select onchange="itemReportSort=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              <select onchange="itemReportSort=this.value; itemReportPage=1; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                 <option value="revenue" ${itemReportSort === 'revenue' ? 'selected' : ''}>Urutkan: Omzet Tertinggi</option>
                 <option value="qty" ${itemReportSort === 'qty' ? 'selected' : ''}>Urutkan: Qty Terbanyak</option>
                 <option value="profit" ${itemReportSort === 'profit' ? 'selected' : ''}>Urutkan: Laba Tertinggi</option>
@@ -6373,7 +6382,7 @@
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mt-4">
-            ${itemRows.length === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada penjualan per item pada rentang ini.</div>` : `
+            ${totalItemRows === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada penjualan per item pada rentang ini.</div>` : `
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                   <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
@@ -6388,7 +6397,7 @@
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
-                    ${itemRows.map(r => `
+                    ${visibleItemRows.map(r => `
                       <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3 font-mono text-slate-500">${escapeHtml(r.sku)}</td>
                         <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(r.name)}</td>
@@ -6402,6 +6411,20 @@
                   </tbody>
                 </table>
               </div>
+              ${totalItemPages > 1 ? `
+                <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span class="text-slate-500">Menampilkan ${itemStartIdx + 1}–${Math.min(itemStartIdx + REPORT_ITEMS_MAX_PER_PAGE, totalItemRows)} dari ${totalItemRows} item (maks. 7/layar)</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="itemReportPage = Math.max(1, itemReportPage - 1); renderReports(document.getElementById('main-content'));" ${itemReportPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+                      Sebelumnya
+                    </button>
+                    <span class="px-2 font-bold text-slate-700">${itemReportPage} / ${totalItemPages}</span>
+                    <button type="button" onclick="itemReportPage = Math.min(${totalItemPages}, itemReportPage + 1); renderReports(document.getElementById('main-content'));" ${itemReportPage >= totalItemPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+                      Berikutnya
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
             `}
           </div>
         `;
