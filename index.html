@@ -551,6 +551,10 @@
     let posGlobalDiscount = 0;
     let posUsePoints = false;
     let posSearchQuery = '';
+    let posProductPage = 1;
+    const POS_MAX_ITEMS_PER_PAGE = 12;
+    let productsTablePage = 1;
+    const PRODUCTS_MAX_ITEMS_PER_PAGE = 12;
     let opnameExpiryFilter = 'all';
     let customerSearchQuery = '';
 
@@ -1947,6 +1951,11 @@
         return p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q);
       });
 
+      const totalPosPages = Math.max(1, Math.ceil(filteredProducts.length / POS_MAX_ITEMS_PER_PAGE));
+      if (posProductPage > totalPosPages) posProductPage = totalPosPages;
+      const posStartIdx = (posProductPage - 1) * POS_MAX_ITEMS_PER_PAGE;
+      const visiblePosProducts = filteredProducts.slice(posStartIdx, posStartIdx + POS_MAX_ITEMS_PER_PAGE);
+
       el.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 fade-in">
           <div class="lg:col-span-7 flex flex-col gap-4">
@@ -1989,8 +1998,8 @@
                   <p class="text-xs">Produk tidak ditemukan untuk pencarian "${escapeHtml(posSearchQuery)}".</p>
                 </div>
               ` : `
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto pr-1">
-                  ${filteredProducts.map(p => `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  ${visiblePosProducts.map(p => `
                     <button onclick="addToCart('${p.id}')" class="text-left p-3 rounded-xl border border-slate-200 hover:border-brand-400 hover:bg-brand-50/40 transition flex flex-col justify-between group cursor-pointer ${p.stock <= 0 ? 'opacity-50' : ''}">
                       <div>
                         <div class="flex items-start justify-between gap-1 mb-1">
@@ -2006,6 +2015,20 @@
                     </button>
                   `).join('')}
                 </div>
+                ${totalPosPages > 1 ? `
+                  <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Menampilkan ${posStartIdx + 1}–${Math.min(posStartIdx + POS_MAX_ITEMS_PER_PAGE, filteredProducts.length)} dari ${filteredProducts.length} produk</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="posProductPage = Math.max(1, posProductPage - 1); renderPOS(document.getElementById('main-content'));" ${posProductPage <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+                        <i class="fa-solid fa-chevron-left"></i>
+                      </button>
+                      <span class="px-2 font-bold text-slate-700">${posProductPage} / ${totalPosPages}</span>
+                      <button type="button" onclick="posProductPage = Math.min(${totalPosPages}, posProductPage + 1); renderPOS(document.getElementById('main-content'));" ${posProductPage >= totalPosPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+                        <i class="fa-solid fa-chevron-right"></i>
+                      </button>
+                    </div>
+                  </div>
+                ` : ''}
               `}
             </div>
           </div>
@@ -2108,6 +2131,7 @@
 
     function handlePosSearch(val) {
       posSearchQuery = val;
+      posProductPage = 1;
       const activePos = document.getElementById('pos-search-input')?.selectionStart || val.length;
       renderPOS(document.getElementById('main-content'));
       const newInput = document.getElementById('pos-search-input');
@@ -2462,6 +2486,12 @@
     }
 
     function renderProducts(el) {
+      const totalProducts = state.products.length;
+      const totalPages = Math.max(1, Math.ceil(totalProducts / PRODUCTS_MAX_ITEMS_PER_PAGE));
+      if (productsTablePage > totalPages) productsTablePage = totalPages;
+      const startIdx = (productsTablePage - 1) * PRODUCTS_MAX_ITEMS_PER_PAGE;
+      const visibleProducts = state.products.slice(startIdx, startIdx + PRODUCTS_MAX_ITEMS_PER_PAGE);
+
       el.innerHTML = `
         <div class="space-y-4 fade-in">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
@@ -2498,7 +2528,7 @@
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
-                    ${state.products.map(p => `
+                    ${visibleProducts.map(p => `
                       <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3 font-mono text-slate-600">${escapeHtml(p.sku)}</td>
                         <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(p.name)}</td>
@@ -2531,6 +2561,20 @@
                   </tbody>
                 </table>
               </div>
+              ${totalPages > 1 ? `
+                <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span class="text-slate-500">Menampilkan ${startIdx + 1}–${Math.min(startIdx + PRODUCTS_MAX_ITEMS_PER_PAGE, totalProducts)} dari ${totalProducts} produk</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="productsTablePage = Math.max(1, productsTablePage - 1); renderProducts(document.getElementById('main-content'));" ${productsTablePage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+                      Sebelumnya
+                    </button>
+                    <span class="px-2 font-bold text-slate-700">${productsTablePage} / ${totalPages}</span>
+                    <button type="button" onclick="productsTablePage = Math.min(${totalPages}, productsTablePage + 1); renderProducts(document.getElementById('main-content'));" ${productsTablePage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+                      Berikutnya
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
             `}
           </div>
         </div>
