@@ -7128,6 +7128,25 @@ function renderReports(el) {
                     ${state.products.map(p => `<option value="${p.id}" ${p.id === stockCardProductId ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.sku || '-')}) — Stok: ${p.stock} ${escapeHtml(p.baseUnit)}</option>`).join('')}
                   </select>
                 </div>
+                <div class="min-w-[230px] flex-1 max-w-xs">
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-1">Cari Barcode / SKU</label>
+                  <div class="flex gap-1.5">
+                    <input type="text" id="stock-card-barcode-input" data-barcode-input="true"
+                      placeholder="Scan / ketik barcode..."
+                      onkeydown="if(event.key==='Enter'){event.preventDefault(); searchStockCardByBarcode(this.value);}"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-brand-500">
+                    <button type="button" onclick="searchStockCardByBarcode(document.getElementById('stock-card-barcode-input')?.value || '')"
+                      title="Cari Kartu Stok berdasarkan Barcode"
+                      class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer shrink-0">
+                      <i class="fa-solid fa-barcode mr-1"></i>Cari
+                    </button>
+                    <button type="button" onclick="openCameraScannerModal('stock_card')"
+                      title="Scan Barcode Kamera untuk Kartu Stok"
+                      class="px-2.5 py-2 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-semibold cursor-pointer shrink-0">
+                      <i class="fa-solid fa-camera"></i>
+                    </button>
+                  </div>
+                </div>
                 <div>
                   <label class="block text-[10px] font-semibold text-slate-500 mb-1">Filter Mutasi</label>
                   <select onchange="stockCardTypeFilter=this.value; reportStockCardPage=1; renderReports(document.getElementById('main-content'));"
@@ -8105,9 +8124,73 @@ function initDeliBarcodeScanner() {
     let cameraScannerTarget = null;
     let isCameraScannerStarting = false;
 
+    
+    function findProductByBarcode(code) {
+      const clean = String(code || '').trim().toLowerCase();
+      if (!clean) return null;
+      return (state.products || []).find(p =>
+        String(p.barcode || '').trim().toLowerCase() === clean ||
+        String(p.sku || '').trim().toLowerCase() === clean ||
+        (Array.isArray(p.units) && p.units.some(u => String(u.barcode || '').trim().toLowerCase() === clean))
+      ) || (state.products || []).find(p =>
+        String(p.name || '').toLowerCase().includes(clean)
+      ) || null;
+    }
+
+    function searchStockCardByBarcode(rawCode) {
+      const code = String(rawCode || '').trim();
+      if (!code) {
+        showToast('Masukkan atau scan barcode/SKU produk terlebih dahulu.', 'warning');
+        document.getElementById('stock-card-barcode-input')?.focus();
+        return;
+      }
+      const matched = findProductByBarcode(code);
+      if (matched) {
+        stockCardProductId = matched.id;
+        reportStockCardPage = 1;
+        renderReports(document.getElementById('main-content'));
+        showToast(`Kartu stok dibuka: ${matched.name} (${matched.sku || code})`, 'success');
+      } else {
+        showToast(`Produk dengan barcode/SKU "${code}" tidak ditemukan.`, 'warning');
+      }
+    }
+
+    function openStockCardBarcodeModal() {
+      const html = `
+        <div class="space-y-3 text-xs">
+          <div class="bg-brand-50 border border-brand-200 rounded-xl p-3 text-brand-800">
+            <i class="fa-solid fa-barcode mr-1"></i>
+            Scan barcode/SKU menggunakan scanner hardware (Deli S211 / USB) atau ketik manual untuk membuka <strong>Kartu Stok</strong>.
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="modal-stock-card-barcode" data-barcode-input="true"
+              placeholder="Scan atau ketik barcode / SKU..."
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); const v=this.value; closeModal(); searchStockCardByBarcode(v);}"
+              class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-brand-500">
+            <button type="button" onclick="const v=document.getElementById('modal-stock-card-barcode')?.value||''; closeModal(); searchStockCardByBarcode(v);"
+              class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer">
+              <i class="fa-solid fa-magnifying-glass mr-1"></i>Cari
+            </button>
+          </div>
+          <div class="flex justify-between items-center pt-1">
+            <button type="button" onclick="closeModal(); openCameraScannerModal('stock_card');"
+              class="px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 text-xs font-semibold cursor-pointer">
+              <i class="fa-solid fa-camera mr-1"></i>Scan Kamera
+            </button>
+            <button type="button" onclick="closeModal()"
+              class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">
+              Tutup
+            </button>
+          </div>
+        </div>
+      `;
+      openModal('Cari Kartu Stok dengan Barcode', html, 'max-w-md');
+      setTimeout(() => document.getElementById('modal-stock-card-barcode')?.focus(), 60);
+    }
+
     function openCameraScannerModal(target = 'pos') {
       cameraScannerTarget = target;
-      const targetLabel = target === 'product' ? 'Input SKU / Barcode Produk' : 'Cari & Tambah ke Keranjang POS';
+      const targetLabel = target === 'product' ? 'Input SKU / Barcode Produk' : target === 'stock_card' ? 'Cari Kartu Stok Produk' : 'Cari & Tambah ke Keranjang POS';
       const html = `
         <div class="space-y-3 text-xs">
           <div class="bg-brand-50 border border-brand-200 rounded-xl p-3 text-brand-800">
@@ -8207,6 +8290,11 @@ function initDeliBarcodeScanner() {
           document.getElementById('prod-name')?.focus();
         }
         showToast(`Barcode terdeteksi: ${cleanCode}`, 'success');
+        return;
+      }
+
+      if (target === 'stock_card') {
+        searchStockCardByBarcode(cleanCode);
         return;
       }
 
