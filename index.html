@@ -6685,7 +6685,7 @@
               <select onchange="opexTypeFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                 <option value="all" ${opexTypeFilter === 'all' ? 'selected' : ''}>Semua Jenis</option>
                 <option value="reguler" ${opexTypeFilter === 'reguler' ? 'selected' : ''}>Reguler</option>
-                <option value="insidental" ${opexTypeFilter === 'insidental' ? 'selected' : ''}>Insidental</option>
+                <option value="insidental" ${opexTypeFilter === 'insidental' ? 'selected' : ''}>Non-Reguler / Insidental</option>
               </select>
               <select onchange="opexCategoryFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                 <option value="all">Semua Kategori</option>
@@ -7652,6 +7652,233 @@ function initDeliBarcodeScanner() {
         }
       }
     });
+
+
+    const OPEX_NON_REGULAR_CATEGORIES = [
+      'Pemeliharaan & Perbaikan Darurat',
+      'Denda / Sanksi / Administrasi',
+      'Kegiatan / Promosi / Event',
+      'Pembelian Aset Kecil / Perlengkapan Khusus',
+      'Biaya Tak Terduga / Insidental'
+    ];
+
+    function getOpexCategoriesByType(type) {
+      const base = Array.isArray(OPEX_CATEGORIES) ? OPEX_CATEGORIES : [
+        'Gaji & Upah Karyawan',
+        'Listrik, Air & Internet',
+        'Sewa Tempat',
+        'Perlengkapan & Kantong Plastik',
+        'Transportasi & Pengiriman',
+        'Pemeliharaan & Perbaikan',
+        'Pajak & Perizinan',
+        'Lain-lain'
+      ];
+      if (type === 'insidental') {
+        return Array.from(new Set([...OPEX_NON_REGULAR_CATEGORIES, ...base]));
+      }
+      return base;
+    }
+
+    function getOpexTotalsSummary() {
+      const list = Array.isArray(state.operationalExpenses) ? state.operationalExpenses : [];
+      const regular = list
+        .filter(o => (o.expenseType || 'reguler') !== 'insidental')
+        .reduce((s, o) => s + (Number(o.amount) || 0), 0);
+      const nonRegular = list
+        .filter(o => o.expenseType === 'insidental')
+        .reduce((s, o) => s + (Number(o.amount) || 0), 0);
+      return { regular, nonRegular, total: regular + nonRegular, count: list.length };
+    }
+
+    function syncOpexCategoryOptions(selectedCat = '') {
+      const typeEl = document.getElementById('opex-type');
+      const catEl = document.getElementById('opex-category');
+      if (!typeEl || !catEl) return;
+
+      const currentType = typeEl.value || 'reguler';
+      const cats = getOpexCategoriesByType(currentType);
+      const target = selectedCat && cats.includes(selectedCat) ? selectedCat : cats[0];
+
+      catEl.innerHTML = cats
+        .map(c => `<option value="${escapeHtml(c)}" ${c === target ? 'selected' : ''}>${escapeHtml(c)}</option>`)
+        .join('');
+    }
+
+    function openOpexModal(editId = '') {
+      if (!Array.isArray(state.operationalExpenses)) state.operationalExpenses = [];
+      const existing = editId ? state.operationalExpenses.find(o => o.id === editId) : null;
+      const summary = getOpexTotalsSummary();
+
+      const typeVal = existing ? (existing.expenseType || 'reguler') : 'reguler';
+      const dateVal = existing ? (existing.date || '').split('T')[0] : todayISO();
+      const amountVal = existing ? (Number(existing.amount) || 0) : '';
+      const methodVal = existing ? (existing.paymentMethod || 'Tunai') : 'Tunai';
+      const descVal = existing ? (existing.description || '') : '';
+      const catVal = existing ? (existing.category || '') : '';
+
+      const html = `
+        <form onsubmit="saveOpex(event, '${existing ? existing.id : ''}')" class="space-y-3.5 text-xs">
+          <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <div class="text-[10px] text-slate-500 font-semibold">Opex Reguler</div>
+              <div class="text-sm font-extrabold text-blue-700">${rp(summary.regular)}</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-500 font-semibold">Opex Non-Reguler</div>
+              <div class="text-sm font-extrabold text-amber-600">${rp(summary.nonRegular)}</div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Jenis Pengeluaran</label>
+            <select id="opex-type" onchange="syncOpexCategoryOptions()" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
+              <option value="reguler" ${typeVal === 'reguler' ? 'selected' : ''}>Reguler (Rutin / Terjadwal)</option>
+              <option value="insidental" ${typeVal === 'insidental' ? 'selected' : ''}>Non-Reguler / Insidental (Tidak Rutin)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Kategori</label>
+              <select id="opex-category" required class="w-full px-3 py-2 rounded-xl border border-slate-200"></select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Tanggal</label>
+              <input type="date" id="opex-date" required value="${escapeHtml(dateVal)}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Nominal (Rp)</label>
+              <input type="number" id="opex-amount" required min="1" value="${amountVal}" placeholder="Contoh: 150000" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold text-right" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Metode Pembayaran</label>
+              <select id="opex-method" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                ${['Tunai', 'Transfer Bank', 'QRIS', 'E-Wallet', 'Debit/Kredit'].map(m =>
+                  `<option value="${m}" ${methodVal === m ? 'selected' : ''}>${m}</option>`
+                ).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Uraian / Keterangan</label>
+            <input type="text" id="opex-desc" required value="${escapeHtml(descVal)}" placeholder="Contoh: Token listrik toko / Perbaikan AC bocor" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+
+          ${!existing ? `
+            <label class="flex items-center gap-2 text-slate-600 cursor-pointer">
+              <input type="checkbox" id="opex-sync-petty" class="rounded" />
+              <span>Catat juga ke mutasi Kas Kecil (Petty Cash Keluar)</span>
+            </label>
+          ` : ''}
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold cursor-pointer">
+              ${existing ? 'Simpan Perubahan' : 'Simpan Pengeluaran'}
+            </button>
+          </div>
+        </form>
+      `;
+
+      openModal(existing ? 'Edit Pengeluaran Operasional' : 'Catat Pengeluaran Operasional', html, 'max-w-lg');
+      syncOpexCategoryOptions(catVal);
+    }
+
+    function saveOpex(e, editId = '') {
+      e.preventDefault();
+      if (!Array.isArray(state.operationalExpenses)) state.operationalExpenses = [];
+
+      const expenseType = document.getElementById('opex-type').value === 'insidental' ? 'insidental' : 'reguler';
+      const category = document.getElementById('opex-category').value;
+      const dateStr = document.getElementById('opex-date').value || todayISO();
+      const amount = Math.max(0, Number(document.getElementById('opex-amount').value) || 0);
+      const paymentMethod = document.getElementById('opex-method').value || 'Tunai';
+      const description = document.getElementById('opex-desc').value.trim();
+      const syncPetty = Boolean(document.getElementById('opex-sync-petty')?.checked);
+
+      if (amount <= 0 || !description) {
+        showToast('Nominal dan uraian pengeluaran wajib diisi.', 'warning');
+        return;
+      }
+
+      const nowTime = new Date().toTimeString().split(' ')[0];
+      const fullIso = `${dateStr}T${nowTime}`;
+
+      if (editId) {
+        const idx = state.operationalExpenses.findIndex(o => o.id === editId);
+        if (idx >= 0) {
+          const old = state.operationalExpenses[idx];
+          state.operationalExpenses[idx] = {
+            ...old,
+            date: old.date && old.date.startsWith(dateStr) ? old.date : fullIso,
+            expenseType,
+            category,
+            amount,
+            paymentMethod,
+            description
+          };
+          showToast('Pengeluaran operasional berhasil diperbarui.', 'success');
+        }
+      } else {
+        const newOpex = {
+          id: genId('OPX'),
+          date: fullIso,
+          expenseType,
+          category,
+          amount,
+          paymentMethod,
+          description,
+          user: currentUser ? currentUser.name : 'Admin'
+        };
+        state.operationalExpenses.push(newOpex);
+
+        if (syncPetty) {
+          if (!Array.isArray(state.pettyCash)) state.pettyCash = [];
+          state.pettyCash.push({
+            id: genId('CASH'),
+            date: fullIso,
+            type: 'out',
+            category: `${expenseType === 'insidental' ? 'Non-Reguler' : 'Reguler'} - ${category}`,
+            amount,
+            note: description,
+            user: newOpex.user
+          });
+        }
+        showToast(`Pengeluaran ${expenseType === 'insidental' ? 'non-reguler' : 'reguler'} tercatat.`, 'success');
+      }
+
+      saveState();
+      closeModal();
+      if (currentView === 'reports') {
+        renderReports(document.getElementById('main-content'));
+      } else if (currentView === 'shift') {
+        renderShift(document.getElementById('main-content'));
+      }
+    }
+
+    function deleteOpex(id) {
+      const item = (state.operationalExpenses || []).find(o => o.id === id);
+      if (!item) return;
+
+      requestPinAuthorization(`Hapus Pengeluaran (${item.category} - ${rp(item.amount)})`, () => {
+        state.operationalExpenses = state.operationalExpenses.filter(o => o.id !== id);
+        if (item.payrollId && Array.isArray(state.payrolls)) {
+          const pr = state.payrolls.find(p => p.id === item.payrollId);
+          if (pr && pr.opexId === id) pr.opexId = '';
+        }
+        saveState();
+        if (currentView === 'reports') {
+          renderReports(document.getElementById('main-content'));
+        } else if (currentView === 'shift') {
+          renderShift(document.getElementById('main-content'));
+        }
+        showToast('Catatan pengeluaran operasional dihapus.', 'info');
+      });
+    }
 
     initStorageAndAuth();
   </script>
