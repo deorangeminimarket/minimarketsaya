@@ -633,6 +633,9 @@
     let reportItemsPage = 1;
     let reportCategoriesPage = 1;
     let reportInventoryPage = 1;
+let stockCardProductId = '';
+let stockCardTypeFilter = 'all'; // 'all' | 'in' | 'out' | 'opname'
+let reportStockCardPage = 1;
     let reportExpensesPage = 1;
     let reportCashflowSummaryPage = 1;
     let reportCashflowLedgerPage = 1;
@@ -642,6 +645,7 @@
       reportItemsPage = 1;
       reportCategoriesPage = 1;
       reportInventoryPage = 1;
+  reportStockCardPage = 1;
       reportExpensesPage = 1;
       reportCashflowSummaryPage = 1;
       reportCashflowLedgerPage = 1;
@@ -6501,7 +6505,229 @@
       if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
     }
 
-    function renderReports(el) {
+    function getProductStockCardMovements(productId) {
+  const product = (state.products || []).find(p => p.id === productId);
+  if (!product) return { product: null, initialBalance: 0, currentStock: 0, rows: [], totalIn: 0, totalOut: 0 };
+
+  const events = [];
+
+  (state.goodsReceipts || []).forEach(gr => {
+    (gr.items || []).forEach(item => {
+      if (item.productId === productId) {
+        events.push({
+          date: gr.date,
+          type: 'in',
+          source: 'Penerimaan Barang',
+          refNo: gr.receiptNo || gr.refNo || gr.id,
+          note: `Supplier: ${gr.supplierName || 'Umum'}${gr.note ? ' • ' + gr.note : ''}`,
+          qtyIn: Number(item.qty) || 0,
+          qtyOut: 0,
+          user: gr.receivedBy || '-'
+        });
+      }
+    });
+  });
+
+  (state.purchaseOrders || []).forEach(po => {
+    if (po.productId === productId) {
+      events.push({
+        date: po.date,
+        type: 'in',
+        source: 'Pembelian (PO)',
+        refNo: po.id,
+        note: `Supplier: ${po.supplierName || 'Umum'}`,
+        qtyIn: Number(po.qtyAdded) || 0,
+        qtyOut: 0,
+        user: '-'
+      });
+    }
+  });
+
+  (state.transactions || []).forEach(tx => {
+    if (tx.sourceType === 'service') return;
+    (tx.items || []).forEach(item => {
+      if (item.productId === productId && !String(item.name || '').startsWith('[Jasa]')) {
+        events.push({
+          date: tx.date,
+          type: 'out',
+          source: 'Penjualan POS',
+          refNo: tx.invoiceNo || tx.id,
+          note: `Kasir: ${tx.cashierName || '-'}`,
+          qtyIn: 0,
+          qtyOut: Number(item.qty) || 0,
+          user: tx.cashierName || '-'
+        });
+      }
+    });
+  });
+
+  (state.damagedGoods || []).forEach(dg => {
+    if (dg.productId === productId) {
+      events.push({
+        date: dg.date,
+        type: 'out',
+        source: `Rusak / ${dg.disposition || 'Musnah'}`,
+        refNo: dg.docNo || dg.id,
+        note: `${dg.reason || '-'}${dg.note ? ' • ' + dg.note : ''}`,
+        qtyIn: 0,
+        qtyOut: Number(dg.qty) || 0,
+        user: dg.user || '-'
+      });
+    }
+  });
+
+  const damageTimestamps = new Set(
+    (state.damagedGoods || []).filter(d => d.productId === productId).map(d => d.date)
+  );
+  (state.stockOpnames || []).forEach(op => {
+    if (op.productId === productId && !damageTimestamps.has(op.date)) {
+      const diff = Number(op.diff) || 0;
+      events.push({
+        date: op.date,
+        type: 'opname',
+        source: 'Stok Opname / Penyesuaian',
+        refNo: op.id,
+        note: `${op.productName} (Sistem: ${op.systemStock} → Fisik: ${op.physicalStock})`,
+        qtyIn: diff > 0 ? diff : 0,
+        qtyOut: diff < 0 ? Math.abs(diff) : 0,
+        user: op.user || '-'
+      });
+    }
+  });
+
+  events.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  const totalInAll = events.reduce((s, e) => s + e.qtyIn, 0);
+  const totalOutAll = events.reduce((s, e) => s + e.qtyOut, 0);
+  const currentStock = Number(product.stock) || 0;
+
+  let runningBalance = currentStock - (totalInAll - totalOutAll);
+  const initialBalance = runningBalance;
+
+  const computedRows = events.map(ev => {
+    runningBalance += (ev.qtyIn - ev.qtyOut);
+    return {
+      ...ev,
+      balance: runningBalance
+    };
+  });
+
+  return {
+    product,
+    initialBalance,
+    currentStock,
+    rows: computedRows,
+    totalIn: totalInAll,
+    totalOut: totalOutAll
+  };
+}
+
+function exportStockCardCSV() {
+  if (!stockCardProductId && state.products.length > 0) {
+    stockCardProductId = state.products[0].id;
+  }
+  const card = getProductStockCardMovements(stockCardProductId);
+  if (!card.product) {
+    showToast('Pilih produk terlebih dahulu.', 'warning');
+    return;
+  }
+  const filteredRows = card.rows.filter(r => {
+    const d = (r.date || '').split('T')[0];
+    if (reportDateFrom && d < reportDateFrom) return false;
+    if (reportDateTo && d > reportDateTo) return false;
+    if (stockCardTypeFilter !== 'all' && r.type !== stockCardTypeFilter) return false;
+    return true;
+  });
+
+  const header = ['Tanggal', 'Jenis Mutasi', 'No. Referensi', 'Keterangan', 'Masuk', 'Keluar', 'Saldo Stok', 'Petugas'];
+  const rows = filteredRows.map(r => [
+    formatDateTime(r.date),
+    r.source,
+    r.refNo,
+    r.note,
+    r.qtyIn,
+    r.qtyOut,
+    r.balance,
+    r.user
+  ]);
+
+  const csv = [header, ...rows]
+    .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `kartu_stok_${(card.product.sku || card.product.name).replace(/\s+/g, '_')}_${todayISO()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV Kartu Stok berhasil diunduh.', 'success');
+}
+
+function printStockCardReport() {
+  if (!stockCardProductId && state.products.length > 0) {
+    stockCardProductId = state.products[0].id;
+  }
+  const card = getProductStockCardMovements(stockCardProductId);
+  if (!card.product) {
+    showToast('Pilih produk terlebih dahulu.', 'warning');
+    return;
+  }
+  const filteredRows = card.rows.filter(r => {
+    const d = (r.date || '').split('T')[0];
+    if (reportDateFrom && d < reportDateFrom) return false;
+    if (reportDateTo && d > reportDateTo) return false;
+    if (stockCardTypeFilter !== 'all' && r.type !== stockCardTypeFilter) return false;
+    return true;
+  });
+
+  const area = document.getElementById('print-report-area');
+  area.innerHTML = `
+    <div style="margin-bottom:14px; border-bottom:2px solid #0f172a; padding-bottom:8px;">
+      <div style="font-size:16px; font-weight:bold;">${escapeHtml(state.settings.storeName)} — Laporan Kartu Stok</div>
+      <div style="font-size:11px; color:#475569;">${escapeHtml(state.settings.storeAddress)}</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:11px; margin-bottom:12px; background:#f8fafc; padding:8px; border:1px solid #cbd5e1;">
+      <div><strong>Produk:</strong> ${escapeHtml(card.product.name)}</div>
+      <div><strong>SKU / Barcode:</strong> ${escapeHtml(card.product.sku || '-')}</div>
+      <div><strong>Kategori:</strong> ${escapeHtml(card.product.category || '-')}</div>
+      <div><strong>Stok Saat Ini:</strong> ${card.currentStock} ${escapeHtml(card.product.baseUnit)}</div>
+    </div>
+    <table style="width:100%; border-collapse:collapse; font-size:10px;">
+      <thead>
+        <tr style="background:#f1f5f9;">
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Tanggal</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Jenis Mutasi</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">No. Ref</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Keterangan</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Masuk</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Keluar</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Saldo</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filteredRows.length === 0 ? `<tr><td colspan="7" style="border:1px solid #cbd5e1; padding:10px; text-align:center;">Tidak ada mutasi pada periode ini.</td></tr>` : filteredRows.map(r => `
+          <tr>
+            <td style="border:1px solid #cbd5e1; padding:5px;">${formatDateTime(r.date)}</td>
+            <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.source)}</td>
+            <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.refNo)}</td>
+            <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.note)}</td>
+            <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; color:#059669; font-weight:bold;">${r.qtyIn > 0 ? '+' + r.qtyIn : '-'}</td>
+            <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; color:#dc2626; font-weight:bold;">${r.qtyOut > 0 ? '-' + r.qtyOut : '-'}</td>
+            <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; font-weight:bold;">${r.balance}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+  document.body.classList.add('printing-report');
+  setTimeout(() => {
+    window.print();
+    document.body.classList.remove('printing-report');
+  }, 200);
+}
+
+function renderReports(el) {
       const filteredTx = filterTxByDateRange(state.transactions);
       const rev = filteredTx.reduce((s, t) => s + t.total, 0);
       const cost = filteredTx.reduce((s, t) => s + t.totalCost, 0);
@@ -6513,6 +6739,7 @@
         { id: 'items', label: 'Per Item', icon: 'fa-box-open' },
         { id: 'categories', label: 'Per Kategori', icon: 'fa-tags' },
         { id: 'inventory', label: 'Stok & Nilai', icon: 'fa-boxes-stacked' },
+    { id: 'stock_card', label: 'Kartu Stok', icon: 'fa-id-card-clip' },
         { id: 'expenses', label: 'Pengeluaran Op.', icon: 'fa-receipt' },
         { id: 'cashflow', label: 'Arus Kas & Saldo', icon: 'fa-money-bill-transfer' },
       ];
@@ -6557,6 +6784,7 @@
                           <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
                             <button onclick='printReceipt(${JSON.stringify(t).replace(/'/g, "&#39;")})' title="Cetak Struk" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"><i class="fa-solid fa-print"></i></button>
                             <button onclick="deleteTransaction('${t.id}')" title="Hapus Riwayat Transaksi (Perlu PIN)" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        <button onclick="openTransactionDetailModal('${t.id}')" title="Lihat Detail Transaksi" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-600 cursor-pointer"><i class="fa-solid fa-eye"></i></button>
                           </td>
                         </tr>
                       `).join('');
@@ -6863,6 +7091,134 @@
               ${renderReportPaginationBar('reportInventoryPage', paginateReportRows(filteredProducts, reportInventoryPage))}
             `}
           </div>
+        `;
+      } else if (reportActiveTab === 'stock_card') {
+        if (!stockCardProductId && state.products.length > 0) {
+          stockCardProductId = state.products[0].id;
+        }
+        const card = getProductStockCardMovements(stockCardProductId);
+        const filteredMovements = card.rows.filter(r => {
+          const d = (r.date || '').split('T')[0];
+          if (reportDateFrom && d < reportDateFrom) return false;
+          if (reportDateTo && d > reportDateTo) return false;
+          if (stockCardTypeFilter !== 'all' && r.type !== stockCardTypeFilter) return false;
+          return true;
+        });
+
+        const periodIn = filteredMovements.reduce((s, r) => s + r.qtyIn, 0);
+        const periodOut = filteredMovements.reduce((s, r) => s + r.qtyOut, 0);
+        const displayRows = filteredMovements.slice().reverse();
+        const scPager = paginateReportRows(displayRows, reportStockCardPage);
+        reportStockCardPage = scPager.page;
+
+        tabContent = `
+          ${state.products.length === 0 ? `
+            <div class="bg-white p-12 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">
+              <i class="fa-solid fa-boxes-stacked text-3xl mb-2 opacity-40"></i>
+              <p>Belum ada produk terdaftar untuk ditampilkan kartu stoknya.</p>
+            </div>
+          ` : `
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+              <div class="flex flex-wrap gap-2 items-center flex-1">
+                <div class="min-w-[240px] flex-1 max-w-md">
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-1">Pilih Produk</label>
+                  <select onchange="stockCardProductId=this.value; reportStockCardPage=1; renderReports(document.getElementById('main-content'));"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+                    ${state.products.map(p => `<option value="${p.id}" ${p.id === stockCardProductId ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.sku || '-')}) — Stok: ${p.stock} ${escapeHtml(p.baseUnit)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-1">Filter Mutasi</label>
+                  <select onchange="stockCardTypeFilter=this.value; reportStockCardPage=1; renderReports(document.getElementById('main-content'));"
+                    class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                    <option value="all" ${stockCardTypeFilter === 'all' ? 'selected' : ''}>Semua Mutasi</option>
+                    <option value="in" ${stockCardTypeFilter === 'in' ? 'selected' : ''}>Barang Masuk (PO / Terima)</option>
+                    <option value="out" ${stockCardTypeFilter === 'out' ? 'selected' : ''}>Barang Keluar (POS / Rusak)</option>
+                    <option value="opname" ${stockCardTypeFilter === 'opname' ? 'selected' : ''}>Stok Opname / Penyesuaian</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 items-end">
+                <button type="button" onclick="exportStockCardCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                  <i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV
+                </button>
+                <button type="button" onclick="printStockCardReport()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                  <i class="fa-solid fa-print mr-1"></i>Cetak Kartu Stok
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+              <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500">Saldo Awal Historis</div>
+                <div class="text-2xl font-extrabold text-slate-800 mt-1">${card.initialBalance} <span class="text-xs font-normal text-slate-400">${escapeHtml(card.product?.baseUnit || '')}</span></div>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500">Total Masuk (Filter)</div>
+                <div class="text-2xl font-extrabold text-emerald-600 mt-1">+${periodIn} <span class="text-xs font-normal text-slate-400">${escapeHtml(card.product?.baseUnit || '')}</span></div>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500">Total Keluar (Filter)</div>
+                <div class="text-2xl font-extrabold text-red-600 mt-1">-${periodOut} <span class="text-xs font-normal text-slate-400">${escapeHtml(card.product?.baseUnit || '')}</span></div>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500">Stok Akhir Saat Ini</div>
+                <div class="text-2xl font-extrabold text-brand-600 mt-1">${card.currentStock} <span class="text-xs font-normal text-slate-400">${escapeHtml(card.product?.baseUnit || '')}</span></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mt-4">
+              <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-sm text-slate-900">Kartu Stok: ${escapeHtml(card.product?.name || '-')}</h4>
+                  <p class="text-[11px] text-slate-500">SKU: ${escapeHtml(card.product?.sku || '-')} • Kategori: ${escapeHtml(card.product?.category || '-')}</p>
+                </div>
+                <span class="text-[11px] text-slate-500">${scPager.total} riwayat mutasi</span>
+              </div>
+              ${scPager.total === 0 ? `
+                <div class="p-10 text-center text-xs text-slate-400">Belum ada riwayat keluar/masuk barang untuk produk ini pada filter yang dipilih.</div>
+              ` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                      <tr>
+                        <th class="px-4 py-3">Tanggal</th>
+                        <th class="px-4 py-3">Jenis Mutasi</th>
+                        <th class="px-4 py-3">No. Referensi</th>
+                        <th class="px-4 py-3">Keterangan</th>
+                        <th class="px-4 py-3 text-center">Masuk</th>
+                        <th class="px-4 py-3 text-center">Keluar</th>
+                        <th class="px-4 py-3 text-center">Saldo</th>
+                        <th class="px-4 py-3">Petugas</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${scPager.rows.map(r => {
+                        const badgeClass = r.type === 'in'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : r.type === 'out'
+                            ? 'bg-red-50 text-red-700'
+                            : 'bg-amber-50 text-amber-700';
+                        return `
+                          <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${formatDateTime(r.date)}</td>
+                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHtml(r.source)}</span></td>
+                            <td class="px-4 py-3 font-mono text-slate-700">${escapeHtml(r.refNo)}</td>
+                            <td class="px-4 py-3 text-slate-600">${escapeHtml(r.note)}</td>
+                            <td class="px-4 py-3 text-center font-bold text-emerald-600">${r.qtyIn > 0 ? `+${r.qtyIn}` : '-'}</td>
+                            <td class="px-4 py-3 text-center font-bold text-red-600">${r.qtyOut > 0 ? `-${r.qtyOut}` : '-'}</td>
+                            <td class="px-4 py-3 text-center font-extrabold text-slate-900">${r.balance}</td>
+                            <td class="px-4 py-3 text-slate-500">${escapeHtml(r.user)}</td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                ${renderReportPaginationBar('reportStockCardPage', scPager)}
+              `}
+            </div>
+          `}
         `;
       } else if (reportActiveTab === 'expenses') {
         const list = (state.operationalExpenses || []).filter(o => {
