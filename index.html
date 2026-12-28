@@ -638,6 +638,9 @@
     let serviceActiveTab = 'orders';
     let serviceStatusFilter = 'all';
     let serviceSearchQuery = '';
+    const SERVICE_MAX_ITEMS_PER_PAGE = 7;
+    let serviceOrdersPage = 1;
+    let serviceCatalogPage = 1;
 
     // State Barang Rusak / Pemusnahan
     let damageReasonFilter = 'all';
@@ -1062,6 +1065,60 @@
       return map[status] || 'bg-slate-100 text-slate-600';
     }
 
+    function handleServiceSearch(val) {
+      serviceSearchQuery = val;
+      serviceOrdersPage = 1;
+      serviceCatalogPage = 1;
+      renderServices(document.getElementById('main-content'));
+      const inp = document.getElementById('service-search-input');
+      if (inp) {
+        inp.focus();
+        const len = inp.value.length;
+        inp.setSelectionRange(len, len);
+      }
+    }
+
+    function clearServiceSearch() {
+      serviceSearchQuery = '';
+      serviceOrdersPage = 1;
+      serviceCatalogPage = 1;
+      renderServices(document.getElementById('main-content'));
+      document.getElementById('service-search-input')?.focus();
+    }
+
+    function paginateServiceRows(rows, page) {
+      const total = rows.length;
+      const totalPages = Math.max(1, Math.ceil(total / SERVICE_MAX_ITEMS_PER_PAGE));
+      const safePage = Math.min(Math.max(1, page), totalPages);
+      const startIdx = (safePage - 1) * SERVICE_MAX_ITEMS_PER_PAGE;
+      return {
+        rows: rows.slice(startIdx, startIdx + SERVICE_MAX_ITEMS_PER_PAGE),
+        page: safePage,
+        totalPages,
+        total,
+        startIdx
+      };
+    }
+
+    function renderServicePaginationBar(stateVarName, pager) {
+      if (pager.total <= SERVICE_MAX_ITEMS_PER_PAGE) return '';
+      const endIdx = Math.min(pager.startIdx + SERVICE_MAX_ITEMS_PER_PAGE, pager.total);
+      return `
+        <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Menampilkan ${pager.startIdx + 1}–${endIdx} dari ${pager.total} item (maks. 7/layar)</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="${stateVarName} = Math.max(1, ${stateVarName} - 1); renderServices(document.getElementById('main-content'));" ${pager.page <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <span class="px-2 font-bold text-slate-700">${pager.page} / ${pager.totalPages}</span>
+            <button type="button" onclick="${stateVarName} = Math.min(${pager.totalPages}, ${stateVarName} + 1); renderServices(document.getElementById('main-content'));" ${pager.page >= pager.totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderServices(el) {
       ensureServiceState();
       const q = serviceSearchQuery.trim().toLowerCase();
@@ -1071,6 +1128,16 @@
         if (q && !`${o.ticketNo || ''} ${o.customerName || ''} ${o.customerPhone || ''} ${o.notes || ''}`.toLowerCase().includes(q)) return false;
         return true;
       }).slice().reverse();
+
+      const catalog = state.serviceCatalog.filter(pkg => {
+        if (!q) return true;
+        return `${pkg.name || ''} ${pkg.category || ''} ${pkg.unit || ''}`.toLowerCase().includes(q);
+      });
+
+      const ordersPager = paginateServiceRows(orders, serviceOrdersPage);
+      serviceOrdersPage = ordersPager.page;
+      const catalogPager = paginateServiceRows(catalog, serviceCatalogPage);
+      serviceCatalogPage = catalogPager.page;
 
       const activeCount = state.serviceOrders.filter(o => ['Antrean', 'Diproses'].includes(o.workflowStatus)).length;
       const readyCount = state.serviceOrders.filter(o => o.workflowStatus === 'Selesai').length;
@@ -1088,11 +1155,11 @@
 
           <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200">
             <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="serviceActiveTab='orders'; renderServices(document.getElementById('main-content'));"
+              <button type="button" onclick="serviceActiveTab='orders'; serviceOrdersPage=1; renderServices(document.getElementById('main-content'));"
                 class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${serviceActiveTab === 'orders' ? 'bg-brand-500 text-white' : 'text-slate-600 hover:bg-slate-100'}">
                 <i class="fa-solid fa-ticket mr-1.5"></i>Order Jasa (${state.serviceOrders.length})
               </button>
-              <button type="button" onclick="serviceActiveTab='catalog'; renderServices(document.getElementById('main-content'));"
+              <button type="button" onclick="serviceActiveTab='catalog'; serviceCatalogPage=1; renderServices(document.getElementById('main-content'));"
                 class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${serviceActiveTab === 'catalog' ? 'bg-brand-500 text-white' : 'text-slate-600 hover:bg-slate-100'}">
                 <i class="fa-solid fa-list-check mr-1.5"></i>Paket & Tarif Jasa (${state.serviceCatalog.length})
               </button>
@@ -1105,52 +1172,74 @@
             </div>
           </div>
 
-          ${serviceActiveTab === 'catalog' ? `
-            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
-                    <tr>
-                      <th class="px-4 py-3">Nama Paket</th>
-                      <th class="px-4 py-3">Kategori</th>
-                      <th class="px-4 py-3 text-center">Satuan</th>
-                      <th class="px-4 py-3 text-right">Est. Modal</th>
-                      <th class="px-4 py-3 text-right">Tarif</th>
-                      <th class="px-4 py-3 text-center">Estimasi</th>
-                      <th class="px-4 py-3 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    ${state.serviceCatalog.map(pkg => `
-                      <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(pkg.name)}</td>
-                        <td class="px-4 py-3 text-slate-500">${escapeHtml(pkg.category)}</td>
-                        <td class="px-4 py-3 text-center">${escapeHtml(pkg.unit)}</td>
-                        <td class="px-4 py-3 text-right text-slate-500">${rp(pkg.costEstimate)}</td>
-                        <td class="px-4 py-3 text-right font-bold text-brand-600">${rp(pkg.price)}</td>
-                        <td class="px-4 py-3 text-center">${pkg.turnaroundHours || 24} jam</td>
-                        <td class="px-4 py-3 text-right">
-                          <button onclick="openServicePackageModal('${pkg.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Edit</button>
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex flex-wrap gap-2 flex-1 items-center">
+              <div class="flex gap-1.5 flex-1 min-w-[240px] max-w-md">
+                <div class="relative flex-1">
+                  <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-2.5"></i>
+                  <input type="text" id="service-search-input" value="${escapeHtml(serviceSearchQuery)}"
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleServiceSearch(this.value); }"
+                    placeholder="${serviceActiveTab === 'catalog' ? 'Cari nama paket / kategori / satuan...' : 'Cari no. tiket / nama / No. HP...'}"
+                    class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  ${serviceSearchQuery ? `
+                    <button type="button" onclick="clearServiceSearch()" title="Hapus Pencarian"
+                      class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                      <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                  ` : ''}
+                </div>
+                <button type="button" onclick="handleServiceSearch(document.getElementById('service-search-input').value)"
+                  class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                  <i class="fa-solid fa-magnifying-glass"></i> Cari
+                </button>
               </div>
-            </div>
-          ` : `
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-2 items-center justify-between">
-              <div class="flex flex-wrap gap-2 flex-1">
-                <input type="text" value="${escapeHtml(serviceSearchQuery)}" oninput="serviceSearchQuery=this.value; renderServices(document.getElementById('main-content'));"
-                  placeholder="Cari no. tiket / nama / No. HP..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs min-w-[200px]" />
-                <select onchange="serviceStatusFilter=this.value; renderServices(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              ${serviceActiveTab === 'orders' ? `
+                <select onchange="serviceStatusFilter=this.value; serviceOrdersPage=1; renderServices(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                   ${['all', 'Antrean', 'Diproses', 'Selesai', 'Diambil'].map(st => `<option value="${st}" ${serviceStatusFilter === st ? 'selected' : ''}>${st === 'all' ? 'Semua Status' : st}</option>`).join('')}
                 </select>
-              </div>
+              ` : ''}
             </div>
+          </div>
 
+          ${serviceActiveTab === 'catalog' ? `
             <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-              ${orders.length === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada order jasa / laundry.</div>` : `
+              ${catalogPager.total === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Paket jasa tidak ditemukan.</div>` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                      <tr>
+                        <th class="px-4 py-3">Nama Paket</th>
+                        <th class="px-4 py-3">Kategori</th>
+                        <th class="px-4 py-3 text-center">Satuan</th>
+                        <th class="px-4 py-3 text-right">Est. Modal</th>
+                        <th class="px-4 py-3 text-right">Tarif</th>
+                        <th class="px-4 py-3 text-center">Estimasi</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${catalogPager.rows.map(pkg => `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(pkg.name)}</td>
+                          <td class="px-4 py-3 text-slate-500">${escapeHtml(pkg.category)}</td>
+                          <td class="px-4 py-3 text-center">${escapeHtml(pkg.unit)}</td>
+                          <td class="px-4 py-3 text-right text-slate-500">${rp(pkg.costEstimate)}</td>
+                          <td class="px-4 py-3 text-right font-bold text-brand-600">${rp(pkg.price)}</td>
+                          <td class="px-4 py-3 text-center">${pkg.turnaroundHours || 24} jam</td>
+                          <td class="px-4 py-3 text-right">
+                            <button onclick="openServicePackageModal('${pkg.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Edit</button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                ${renderServicePaginationBar('serviceCatalogPage', catalogPager)}
+              `}
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              ${ordersPager.total === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada order jasa / laundry${q ? ` untuk pencarian "${escapeHtml(serviceSearchQuery)}"` : ''}.</div>` : `
                 <div class="overflow-x-auto">
                   <table class="w-full text-left text-xs">
                     <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
@@ -1164,7 +1253,7 @@
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                      ${orders.map(o => {
+                      ${ordersPager.rows.map(o => {
                         const rem = Math.max(0, Number(o.remainingAmount) || 0);
                         return `
                           <tr class="hover:bg-slate-50">
@@ -1187,6 +1276,7 @@
                     </tbody>
                   </table>
                 </div>
+                ${renderServicePaginationBar('serviceOrdersPage', ordersPager)}
               `}
             </div>
           `}
