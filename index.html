@@ -171,178 +171,7 @@
       background-color: rgba(59, 130, 246, 0.15) !important;
     }
 
-    
-/* === WINDOWS XP (LUNA) THEME — LIGHT & DARK === */
-:root {
-  --xp-bg: #d4e0f2;
-  --xp-surface: #ece9d8;
-  --xp-surface-alt: #f5f4ea;
-  --xp-border: #7f9db9;
-  --xp-text: #1c2430;
-  --xp-muted: #4b5d73;
-  --xp-title-start: #0058e6;
-  --xp-title-end: #3a93ff;
-  --xp-accent: #ea580c;
-  --xp-accent-soft: #ffedd5;
-  --xp-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(10, 36, 106, 0.14);
-}
-
-html.dark {
-  --xp-bg: #111827;
-  --xp-surface: #1e293b;
-  --xp-surface-alt: #0f172a;
-  --xp-border: #3b5275;
-  --xp-text: #f1f5f9;
-  --xp-muted: #94a3b8;
-  --xp-title-start: #0f294a;
-  --xp-title-end: #1d4ed8;
-  --xp-accent: #f97316;
-  --xp-accent-soft: rgba(249, 115, 22, 0.18);
-  --xp-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.08), 0 3px 10px rgba(0, 0, 0, 0.45);
-}
-
-body,
-#app-shell {
-  background: var(--xp-bg) !important;
-  color: var(--xp-text) !important;
-}
-
-#auth-screen {
-  background: linear-gradient(180deg, #245edb 0%, #5a8ef5 48%, #c7dafc 100%) !important;
-}
-
-html.dark #auth-screen {
-  background: linear-gradient(180deg, #0b1324 0%, #172554 55%, #0f172a 100%) !important;
-}
-
-header,
-#modal-card > div:first-child,
-#auth-screen .bg-gradient-to-r {
-  background: linear-gradient(180deg, var(--xp-title-end) 0%, var(--xp-title-start) 100%) !important;
-  color: #ffffff !important;
-  border-bottom: 1px solid #003c74 !important;
-}
-
-header h2,
-header p,
-header button,
-header #live-clock {
-  color: #ffffff !important;
-}
-
-header #live-clock,
-header #theme-toggle-btn,
-header #sidebar-toggle-desktop {
-  background: rgba(255, 255, 255, 0.16) !important;
-  border-color: rgba(255, 255, 255, 0.35) !important;
-}
-
-#sidebar {
-  background: linear-gradient(180deg, #7ba2e7 0%, #6375d6 100%) !important;
-  border-right: 1px solid #3c5a99 !important;
-}
-
-html.dark #sidebar {
-  background: linear-gradient(180deg, #172554 0%, #0f172a 100%) !important;
-  border-right: 1px solid #334155 !important;
-}
-
-#sidebar .bg-white,
-#sidebar .bg-slate-50\/70 {
-  background: var(--xp-surface-alt) !important;
-  border-color: var(--xp-border) !important;
-}
-
-.bg-white,
-#modal-card {
-  background-color: var(--xp-surface-alt) !important;
-  border-radius: 8px !important;
-  box-shadow: var(--xp-shadow);
-}
-
-.bg-slate-50,
-.bg-slate-50\/60,
-.bg-slate-50\/70,
-.bg-slate-100,
-.bg-slate-200,
-.bg-slate-200\/70 {
-  background-color: var(--xp-surface) !important;
-}
-
-.border-slate-100,
-.border-slate-200,
-.border-slate-300,
-.border-brand-100,
-.border-brand-200,
-.border-brand-200\/80 {
-  border-color: var(--xp-border) !important;
-}
-
-.text-slate-900,
-.text-slate-800 {
-  color: var(--xp-text) !important;
-}
-
-.text-slate-700,
-.text-slate-600,
-.text-slate-500,
-.text-slate-400 {
-  color: var(--xp-muted) !important;
-}
-
-.bg-brand-50 {
-  background-color: var(--xp-accent-soft) !important;
-}
-
-.text-brand-600,
-.text-brand-700 {
-  color: var(--xp-accent) !important;
-}
-
-.bg-brand-500 {
-  background: linear-gradient(180deg, #fb923c 0%, var(--xp-accent) 100%) !important;
-  border: 1px solid #9a3412;
-}
-
-input,
-select,
-textarea {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border: 1px solid var(--xp-border) !important;
-  border-radius: 4px !important;
-  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.08);
-}
-
-html.dark input,
-html.dark select,
-html.dark textarea {
-  background-color: #0f172a !important;
-  color: #f8fafc !important;
-}
-
-thead {
-  background: linear-gradient(180deg, #ffffff 0%, #dcd8c8 100%) !important;
-  color: #1e293b !important;
-  letter-spacing: 0.02em;
-}
-
-html.dark thead {
-  background: linear-gradient(180deg, #334155 0%, #1e293b 100%) !important;
-  color: #e2e8f0 !important;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--xp-surface);
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #c1d2ee 0%, #8faad9 100%);
-  border: 1px solid #6b88b8;
-  border-radius: 3px;
-}
-
-@media print {
+    @media print {
       html,
       body {
         background: #fff !important;
@@ -422,7 +251,7 @@ html.dark thead {
   </div>
 
   <div id="auth-screen" class="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 p-4 no-print">
-    <button onclick="toggleTheme()" title="Retro Cream / Dark Espresso" class="fixed top-4 right-4 w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-sm text-slate-600 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer z-30">
+    <button onclick="toggleTheme()" title="Ganti Tema (Dark/Light)" class="fixed top-4 right-4 w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-sm text-slate-600 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer z-30">
       <i id="theme-toggle-icon-auth" class="fa-solid fa-moon text-sm"></i>
     </button>
 
@@ -699,6 +528,8 @@ html.dark thead {
         ownerDeposits: [],
         employees: [],
         payrolls: [],
+        serviceCatalog: [],
+        serviceOrders: [],
         damagedGoods: []
       };
     }
@@ -864,6 +695,11 @@ let reportStockCardPage = 1;
     let payrollStatusFilter = 'all'; // 'all' | 'Draft' | 'Dibayar'
     let payrollSearchQuery = '';
     let employeeSearchQuery = '';
+
+    // State Modul Jasa & Laundry
+    let serviceActiveTab = 'orders';
+    let serviceStatusFilter = 'all';
+    let serviceSearchQuery = '';
     const SERVICE_MAX_ITEMS_PER_PAGE = 7;
     let serviceOrdersPage = 1;
     let serviceCatalogPage = 1;
@@ -944,6 +780,8 @@ let reportStockCardPage = 1;
       };
       merged.employees = Array.isArray(merged.employees) ? merged.employees : [];
       merged.payrolls = Array.isArray(merged.payrolls) ? merged.payrolls : [];
+      merged.serviceCatalog = Array.isArray(merged.serviceCatalog) ? merged.serviceCatalog : [];
+      merged.serviceOrders = Array.isArray(merged.serviceOrders) ? merged.serviceOrders : [];
       merged.damagedGoods = Array.isArray(merged.damagedGoods) ? merged.damagedGoods : [];
       return merged;
     }
@@ -1123,6 +961,7 @@ let reportStockCardPage = 1;
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie', roles: ['Administrator', 'Supervisor', 'Kasir'] },
       { id: 'pos', label: 'Kasir (POS)', icon: 'fa-cash-register', roles: ['Administrator', 'Supervisor', 'Kasir'] },
+      { id: 'services', label: 'Jasa & Laundry', icon: 'fa-soap', roles: ['Administrator', 'Supervisor', 'Kasir'] },
       { id: 'products', label: 'Produk & Multi-Satuan', icon: 'fa-boxes-stacked', roles: ['Administrator', 'Supervisor'] },
       { id: 'opname', label: 'Stok Opname & Expired', icon: 'fa-clipboard-check', roles: ['Administrator', 'Supervisor'] },
       { id: 'damaged', label: 'Barang Rusak & Musnah', icon: 'fa-dumpster-fire', roles: ['Administrator', 'Supervisor'] },
@@ -1206,10 +1045,7 @@ let reportStockCardPage = 1;
       document.getElementById('sidebar-store-name').textContent = state.settings.storeName;
       applyUserToHeader(currentUser);
       applyLogoToUI();
-      ensureMultiUnitState();
-      ensureCategoriesState();
       renderSidebar();
-      renderUnitSwitcherBar();
       applyDesktopSidebarState(localStorage.getItem(SIDEBAR_HIDDEN_KEY) === '1');
       updateShiftBadge();
       navigateTo('dashboard');
@@ -1263,6 +1099,572 @@ let reportStockCardPage = 1;
     }
 
 
+    // === MODUL TRANSAKSI JASA (LAUNDRY) ===
+    const DEFAULT_SERVICE_CATALOG = [
+      { id: 'SRV-KG-DRY', name: 'Cuci Kering Lipat (Kg)', category: 'Laundry', unit: 'Kg', price: 7000, costEstimate: 2500, turnaroundHours: 48, active: true },
+      { id: 'SRV-KG-FULL', name: 'Cuci Setrika Lengkap (Kg)', category: 'Laundry', unit: 'Kg', price: 10000, costEstimate: 3500, turnaroundHours: 72, active: true },
+      { id: 'SRV-EXPRESS', name: 'Express 6 Jam (Kg)', category: 'Laundry', unit: 'Kg', price: 18000, costEstimate: 6000, turnaroundHours: 6, active: true },
+      { id: 'SRV-BEDCOVER', name: 'Cuci Bed Cover', category: 'Laundry', unit: 'Pcs', price: 30000, costEstimate: 10000, turnaroundHours: 72, active: true },
+      { id: 'SRV-SHOES', name: 'Cuci Sepatu / Sneakers', category: 'Perawatan', unit: 'Pasang', price: 25000, costEstimate: 7000, turnaroundHours: 72, active: true }
+    ];
+
+    function ensureServiceState() {
+      if (!Array.isArray(state.serviceCatalog) || state.serviceCatalog.length === 0) {
+        state.serviceCatalog = DEFAULT_SERVICE_CATALOG.map(x => ({ ...x }));
+      }
+      if (!Array.isArray(state.serviceOrders)) {
+        state.serviceOrders = [];
+      }
+    }
+
+    function getServiceStatusBadge(status) {
+      const map = {
+        'Antrean': 'bg-slate-100 text-slate-700',
+        'Diproses': 'bg-blue-50 text-blue-700',
+        'Selesai': 'bg-emerald-50 text-emerald-700',
+        'Diambil': 'bg-brand-50 text-brand-700'
+      };
+      return map[status] || 'bg-slate-100 text-slate-600';
+    }
+
+    function handleServiceSearch(val) {
+      serviceSearchQuery = val;
+      serviceOrdersPage = 1;
+      serviceCatalogPage = 1;
+      renderServices(document.getElementById('main-content'));
+      const inp = document.getElementById('service-search-input');
+      if (inp) {
+        inp.focus();
+        const len = inp.value.length;
+        inp.setSelectionRange(len, len);
+      }
+    }
+
+    function clearServiceSearch() {
+      serviceSearchQuery = '';
+      serviceOrdersPage = 1;
+      serviceCatalogPage = 1;
+      renderServices(document.getElementById('main-content'));
+      document.getElementById('service-search-input')?.focus();
+    }
+
+    function paginateServiceRows(rows, page) {
+      const total = rows.length;
+      const totalPages = Math.max(1, Math.ceil(total / SERVICE_MAX_ITEMS_PER_PAGE));
+      const safePage = Math.min(Math.max(1, page), totalPages);
+      const startIdx = (safePage - 1) * SERVICE_MAX_ITEMS_PER_PAGE;
+      return {
+        rows: rows.slice(startIdx, startIdx + SERVICE_MAX_ITEMS_PER_PAGE),
+        page: safePage,
+        totalPages,
+        total,
+        startIdx
+      };
+    }
+
+    function renderServicePaginationBar(stateVarName, pager) {
+      if (pager.total <= SERVICE_MAX_ITEMS_PER_PAGE) return '';
+      const endIdx = Math.min(pager.startIdx + SERVICE_MAX_ITEMS_PER_PAGE, pager.total);
+      return `
+        <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Menampilkan ${pager.startIdx + 1}–${endIdx} dari ${pager.total} item (maks. 7/layar)</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="${stateVarName} = Math.max(1, ${stateVarName} - 1); renderServices(document.getElementById('main-content'));" ${pager.page <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <span class="px-2 font-bold text-slate-700">${pager.page} / ${pager.totalPages}</span>
+            <button type="button" onclick="${stateVarName} = Math.min(${pager.totalPages}, ${stateVarName} + 1); renderServices(document.getElementById('main-content'));" ${pager.page >= pager.totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderServices(el) {
+      ensureServiceState();
+      const q = serviceSearchQuery.trim().toLowerCase();
+
+      const orders = state.serviceOrders.filter(o => {
+        if (serviceStatusFilter !== 'all' && o.workflowStatus !== serviceStatusFilter) return false;
+        if (q && !`${o.ticketNo || ''} ${o.customerName || ''} ${o.customerPhone || ''} ${o.notes || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).slice().reverse();
+
+      const catalog = state.serviceCatalog.filter(pkg => {
+        if (!q) return true;
+        return `${pkg.name || ''} ${pkg.category || ''} ${pkg.unit || ''}`.toLowerCase().includes(q);
+      });
+
+      const ordersPager = paginateServiceRows(orders, serviceOrdersPage);
+      serviceOrdersPage = ordersPager.page;
+      const catalogPager = paginateServiceRows(catalog, serviceCatalogPage);
+      serviceCatalogPage = catalogPager.page;
+
+      const activeCount = state.serviceOrders.filter(o => ['Antrean', 'Diproses'].includes(o.workflowStatus)).length;
+      const readyCount = state.serviceOrders.filter(o => o.workflowStatus === 'Selesai').length;
+      const unpaidTotal = state.serviceOrders.reduce((s, o) => s + Math.max(0, Number(o.remainingAmount) || 0), 0);
+      const serviceRevenue = state.serviceOrders.reduce((s, o) => s + (Number(o.paidAmount) || 0), 0);
+
+      el.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-semibold">Sedang Dikerjakan</div><div class="text-2xl font-extrabold text-blue-600 mt-1">${activeCount}</div></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-semibold">Siap Diambil</div><div class="text-2xl font-extrabold text-emerald-600 mt-1">${readyCount}</div></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-semibold">Sisa Tagihan / DP</div><div class="text-2xl font-extrabold text-amber-600 mt-1">${rp(unpaidTotal)}</div></div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-semibold">Kas Jasa Diterima</div><div class="text-2xl font-extrabold text-brand-600 mt-1">${rp(serviceRevenue)}</div></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="serviceActiveTab='orders'; serviceOrdersPage=1; renderServices(document.getElementById('main-content'));"
+                class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${serviceActiveTab === 'orders' ? 'bg-brand-500 text-white' : 'text-slate-600 hover:bg-slate-100'}">
+                <i class="fa-solid fa-ticket mr-1.5"></i>Order Jasa (${state.serviceOrders.length})
+              </button>
+              <button type="button" onclick="serviceActiveTab='catalog'; serviceCatalogPage=1; renderServices(document.getElementById('main-content'));"
+                class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer ${serviceActiveTab === 'catalog' ? 'bg-brand-500 text-white' : 'text-slate-600 hover:bg-slate-100'}">
+                <i class="fa-solid fa-list-check mr-1.5"></i>Paket & Tarif Jasa (${state.serviceCatalog.length})
+              </button>
+            </div>
+            <div class="flex gap-2">
+              ${serviceActiveTab === 'catalog'
+                ? `<button onclick="openServicePackageModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Tambah Paket</button>`
+                : `<button onclick="openServiceOrderModal()" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Order Laundry Baru</button>`
+              }
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex flex-wrap gap-2 flex-1 items-center">
+              <div class="flex gap-1.5 flex-1 min-w-[240px] max-w-md">
+                <div class="relative flex-1">
+                  <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-2.5"></i>
+                  <input type="text" id="service-search-input" value="${escapeHtml(serviceSearchQuery)}"
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleServiceSearch(this.value); }"
+                    placeholder="${serviceActiveTab === 'catalog' ? 'Cari nama paket / kategori / satuan...' : 'Cari no. tiket / nama / No. HP...'}"
+                    class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  ${serviceSearchQuery ? `
+                    <button type="button" onclick="clearServiceSearch()" title="Hapus Pencarian"
+                      class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                      <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                  ` : ''}
+                </div>
+                <button type="button" onclick="handleServiceSearch(document.getElementById('service-search-input').value)"
+                  class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                  <i class="fa-solid fa-magnifying-glass"></i> Cari
+                </button>
+              </div>
+              ${serviceActiveTab === 'orders' ? `
+                <select onchange="serviceStatusFilter=this.value; serviceOrdersPage=1; renderServices(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                  ${['all', 'Antrean', 'Diproses', 'Selesai', 'Diambil'].map(st => `<option value="${st}" ${serviceStatusFilter === st ? 'selected' : ''}>${st === 'all' ? 'Semua Status' : st}</option>`).join('')}
+                </select>
+              ` : ''}
+            </div>
+          </div>
+
+          ${serviceActiveTab === 'catalog' ? `
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              ${catalogPager.total === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Paket jasa tidak ditemukan.</div>` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                      <tr>
+                        <th class="px-4 py-3">Nama Paket</th>
+                        <th class="px-4 py-3">Kategori</th>
+                        <th class="px-4 py-3 text-center">Satuan</th>
+                        <th class="px-4 py-3 text-right">Est. Modal</th>
+                        <th class="px-4 py-3 text-right">Tarif</th>
+                        <th class="px-4 py-3 text-center">Estimasi</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${catalogPager.rows.map(pkg => `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(pkg.name)}</td>
+                          <td class="px-4 py-3 text-slate-500">${escapeHtml(pkg.category)}</td>
+                          <td class="px-4 py-3 text-center">${escapeHtml(pkg.unit)}</td>
+                          <td class="px-4 py-3 text-right text-slate-500">${rp(pkg.costEstimate)}</td>
+                          <td class="px-4 py-3 text-right font-bold text-brand-600">${rp(pkg.price)}</td>
+                          <td class="px-4 py-3 text-center">${pkg.turnaroundHours || 24} jam</td>
+                          <td class="px-4 py-3 text-right">
+                            <button onclick="openServicePackageModal('${pkg.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Edit</button>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                ${renderServicePaginationBar('serviceCatalogPage', catalogPager)}
+              `}
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              ${ordersPager.total === 0 ? `<div class="p-10 text-center text-xs text-slate-400">Belum ada order jasa / laundry${q ? ` untuk pencarian "${escapeHtml(serviceSearchQuery)}"` : ''}.</div>` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                      <tr>
+                        <th class="px-4 py-3">Tiket</th>
+                        <th class="px-4 py-3">Pelanggan</th>
+                        <th class="px-4 py-3">Layanan</th>
+                        <th class="px-4 py-3 text-right">Total / Sisa</th>
+                        <th class="px-4 py-3 text-center">Status</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${ordersPager.rows.map(o => {
+                        const rem = Math.max(0, Number(o.remainingAmount) || 0);
+                        return `
+                          <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 font-mono font-bold text-slate-800">${escapeHtml(o.ticketNo)}<div class="text-[10px] font-normal text-slate-400">${formatDateTime(o.createdAt)}</div></td>
+                            <td class="px-4 py-3"><div class="font-bold text-slate-800">${escapeHtml(o.customerName)}</div><div class="text-[10px] text-slate-500">${escapeHtml(o.customerPhone || '-')}</div></td>
+                            <td class="px-4 py-3 text-slate-600">${(o.items || []).map(i => `${escapeHtml(i.name)} (${i.qty} ${escapeHtml(i.unit)})`).join(', ')}</td>
+                            <td class="px-4 py-3 text-right"><div class="font-bold text-slate-900">${rp(o.total)}</div><div class="text-[10px] ${rem > 0 ? 'text-amber-600 font-semibold' : 'text-emerald-600'}">${rem > 0 ? `Sisa ${rp(rem)}` : 'Lunas'}</div></td>
+                            <td class="px-4 py-3 text-center">
+                              <select onchange="updateServiceWorkflow('${o.id}', this.value)" class="px-2 py-1 rounded-lg text-[11px] font-bold ${getServiceStatusBadge(o.workflowStatus)}">
+                                ${['Antrean', 'Diproses', 'Selesai', 'Diambil'].map(st => `<option value="${st}" ${o.workflowStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
+                              </select>
+                            </td>
+                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                              ${rem > 0 ? `<button onclick="openSettleServiceModal('${o.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold cursor-pointer">Pelunasan</button>` : ''}
+                              <button onclick="printServiceTicket('${o.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 cursor-pointer"><i class="fa-solid fa-print"></i></button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                ${renderServicePaginationBar('serviceOrdersPage', ordersPager)}
+              `}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openServicePackageModal(id = null) {
+      ensureServiceState();
+      const pkg = id ? state.serviceCatalog.find(x => x.id === id) : {};
+      openModal(id ? 'Edit Paket Jasa' : 'Tambah Paket Jasa', `
+        <form onsubmit="saveServicePackage(event, '${id || ''}')" class="space-y-3 text-xs">
+          <div><label class="block font-semibold mb-1">Nama Paket</label><input id="srv-name" required value="${escapeHtml(pkg.name || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block font-semibold mb-1">Satuan</label><input id="srv-unit" required value="${escapeHtml(pkg.unit || 'Kg')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+            <div><label class="block font-semibold mb-1">Tarif (Rp)</label><input type="number" id="srv-price" min="0" required value="${pkg.price ?? 0}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+            <div><label class="block font-semibold mb-1">Est. Modal</label><input type="number" id="srv-cost" min="0" value="${pkg.costEstimate ?? 0}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          </div>
+          <div><label class="block font-semibold mb-1">Estimasi Pengerjaan (Jam)</label><input type="number" id="srv-hours" min="1" value="${pkg.turnaroundHours ?? 48}" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-semibold cursor-pointer">Simpan</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveServicePackage(e, id = '') {
+      e.preventDefault();
+      ensureServiceState();
+      const payload = {
+        id: id || genId('SRV'),
+        name: document.getElementById('srv-name').value.trim(),
+        category: 'Laundry',
+        unit: document.getElementById('srv-unit').value.trim() || 'Kg',
+        price: Number(document.getElementById('srv-price').value) || 0,
+        costEstimate: Number(document.getElementById('srv-cost').value) || 0,
+        turnaroundHours: Number(document.getElementById('srv-hours').value) || 24,
+        active: true
+      };
+      if (id) {
+        const idx = state.serviceCatalog.findIndex(x => x.id === id);
+        if (idx >= 0) state.serviceCatalog[idx] = payload;
+      } else {
+        state.serviceCatalog.push(payload);
+      }
+      saveState();
+      closeModal();
+      renderServices(document.getElementById('main-content'));
+      showToast('Paket jasa disimpan.', 'success');
+    }
+
+    function openServiceOrderModal() {
+      ensureServiceState();
+      openModal('Order Laundry / Jasa Baru', `
+        <form onsubmit="saveServiceOrder(event)" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Nama Pelanggan</label><input id="so-cust" required placeholder="Nama pelanggan" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+            <div><label class="block font-semibold mb-1">No. WhatsApp</label><input id="so-phone" placeholder="08..." class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block font-semibold mb-1">Paket Jasa</label>
+              <select id="so-pkg" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                ${state.serviceCatalog.map(p => `<option value="${p.id}">${escapeHtml(p.name)} — ${rp(p.price)}/${escapeHtml(p.unit)}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="block font-semibold mb-1">Berat / Qty</label><input type="number" id="so-qty" step="0.1" min="0.1" value="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" /></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block font-semibold mb-1">Diskon (Rp)</label><input type="number" id="so-disc" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+            <div><label class="block font-semibold mb-1">Bayar / DP (Rp)</label><input type="number" id="so-paid" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" /></div>
+            <div>
+              <label class="block font-semibold mb-1">Metode</label>
+              <select id="so-method" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                <option value="Tunai">Tunai</option>
+                <option value="QRIS">QRIS</option>
+                <option value="Transfer">Transfer</option>
+              </select>
+            </div>
+          </div>
+          <div><label class="block font-semibold mb-1">Catatan Cucian</label><input id="so-note" placeholder="Contoh: Pisahkan warna gelap, 12 potong baju" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-semibold cursor-pointer">Simpan & Cetak Tiket</button>
+          </div>
+        </form>
+      `, 'max-w-lg');
+    }
+
+    function recordServicePaymentToTransactions(order, amount, method, labelSuffix) {
+      if (amount <= 0) return;
+      const tx = {
+        id: genId('TX'),
+        invoiceNo: `${order.ticketNo}/${labelSuffix}`,
+        date: new Date().toISOString(),
+        cashierName: currentUser ? currentUser.name : 'Kasir',
+        customerId: null,
+        sourceType: 'service',
+        serviceOrderId: order.id,
+        items: order.items.map(i => ({
+          productId: i.packageId,
+          name: `[Jasa] ${i.name} (${i.qty} ${i.unit})`,
+          unit: i.unit,
+          price: amount,
+          cost: 0,
+          qty: 1,
+          discount: 0
+        })),
+        subtotal: amount,
+        globalDiscount: 0,
+        pointDiscount: 0,
+        total: amount,
+        totalCost: 0,
+        payments: [{ method, amount }],
+        change: 0
+      };
+      state.transactions.push(tx);
+      order.linkedTxIds = order.linkedTxIds || [];
+      order.linkedTxIds.push(tx.id);
+    }
+
+    function saveServiceOrder(e) {
+      e.preventDefault();
+      ensureServiceState();
+      const pkg = state.serviceCatalog.find(x => x.id === document.getElementById('so-pkg').value);
+      if (!pkg) return;
+
+      const qty = Math.max(0.1, Number(document.getElementById('so-qty').value) || 1);
+      const disc = Math.max(0, Number(document.getElementById('so-disc').value) || 0);
+      const subtotal = Math.round(pkg.price * qty);
+      const total = Math.max(0, subtotal - disc);
+      const paid = Math.min(total, Math.max(0, Number(document.getElementById('so-paid').value) || 0));
+      const method = document.getElementById('so-method').value;
+
+      const order = {
+        id: genId('SRVORD'),
+        ticketNo: 'LND/' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '/' + String(state.serviceOrders.length + 1).padStart(4, '0'),
+        createdAt: new Date().toISOString(),
+        customerName: document.getElementById('so-cust').value.trim(),
+        customerPhone: document.getElementById('so-phone').value.trim(),
+        items: [{ packageId: pkg.id, name: pkg.name, unit: pkg.unit, qty, price: pkg.price, costEstimate: pkg.costEstimate || 0 }],
+        subtotal,
+        discount: disc,
+        total,
+        totalCost: Math.round((pkg.costEstimate || 0) * qty),
+        paidAmount: paid,
+        remainingAmount: Math.max(0, total - paid),
+        paymentStatus: paid >= total ? 'Lunas' : (paid > 0 ? 'DP' : 'Belum Bayar'),
+        workflowStatus: 'Antrean',
+        notes: document.getElementById('so-note').value.trim(),
+        cashierName: currentUser ? currentUser.name : 'Kasir',
+        linkedTxIds: []
+      };
+
+      if (paid > 0) {
+        recordServicePaymentToTransactions(order, paid, method, paid >= total ? 'LUNAS' : 'DP');
+      }
+
+      state.serviceOrders.push(order);
+      saveState();
+      updateSidebarDailyIncome();
+      closeModal();
+      renderServices(document.getElementById('main-content'));
+      showToast(`Order jasa ${order.ticketNo} dibuat.`, 'success');
+      printServiceTicket(order.id);
+    }
+
+    function openSettleServiceModal(orderId) {
+      const o = (state.serviceOrders || []).find(x => x.id === orderId);
+      if (!o) return;
+      const rem = Math.max(0, Number(o.remainingAmount) || 0);
+      openModal(`Pelunasan Jasa (${o.ticketNo})`, `
+        <form onsubmit="submitSettleService(event, '${o.id}')" class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold">${escapeHtml(o.customerName)}</div>
+            <div class="text-slate-500">Sisa tagihan: <strong class="text-amber-600">${rp(rem)}</strong></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block font-semibold mb-1">Nominal Bayar</label><input type="number" id="ss-amt" min="1" max="${rem}" value="${rem}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold" /></div>
+            <div>
+              <label class="block font-semibold mb-1">Metode</label>
+              <select id="ss-method" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                <option value="Tunai">Tunai</option>
+                <option value="QRIS">QRIS</option>
+                <option value="Transfer">Transfer</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold cursor-pointer">Konfirmasi Bayar</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitSettleService(e, orderId) {
+      e.preventDefault();
+      const o = (state.serviceOrders || []).find(x => x.id === orderId);
+      if (!o) return;
+      const amt = Math.min(o.remainingAmount, Math.max(0, Number(document.getElementById('ss-amt').value) || 0));
+      const method = document.getElementById('ss-method').value;
+      if (amt <= 0) return;
+
+      o.paidAmount = (Number(o.paidAmount) || 0) + amt;
+      o.remainingAmount = Math.max(0, (Number(o.total) || 0) - o.paidAmount);
+      o.paymentStatus = o.remainingAmount === 0 ? 'Lunas' : 'DP';
+      recordServicePaymentToTransactions(o, amt, method, 'PELUNASAN');
+
+      saveState();
+      updateSidebarDailyIncome();
+      closeModal();
+      renderServices(document.getElementById('main-content'));
+      showToast('Pelunasan jasa berhasil dicatat.', 'success');
+    }
+
+    function updateServiceWorkflow(orderId, nextStatus) {
+      const o = (state.serviceOrders || []).find(x => x.id === orderId);
+      if (!o) return;
+      o.workflowStatus = nextStatus;
+      saveState();
+      renderServices(document.getElementById('main-content'));
+      showToast(`Status ${o.ticketNo} diubah ke ${nextStatus}.`, 'info');
+    }
+
+    function applyPrintPageSize(widthMm, innerWidthMm, heightMm = null) {
+      const area = document.getElementById('print-receipt-area');
+      if (!area) return;
+      area.style.width = innerWidthMm;
+      area.style.maxWidth = innerWidthMm;
+
+      let dynPage = document.getElementById('dynamic-print-page');
+      if (!dynPage) {
+        dynPage = document.createElement('style');
+        dynPage.id = 'dynamic-print-page';
+        document.head.appendChild(dynPage);
+      }
+
+      const pageSizeRule = heightMm ? `${widthMm} ${heightMm}mm` : `${widthMm}`;
+      dynPage.textContent = `
+        @media print {
+          @page {
+            size: ${pageSizeRule};
+            margin: 0mm !important;
+          }
+          html, body.printing-receipt {
+            width: ${widthMm} !important;
+            ${heightMm ? `height: ${heightMm}mm !important;` : ''}
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          body.printing-receipt #print-receipt-area {
+            width: ${innerWidthMm} !important;
+            max-width: ${innerWidthMm} !important;
+          }
+        }
+      `;
+    }
+
+    function triggerReceiptPrint() {
+      const area = document.getElementById('print-receipt-area');
+      const widthMm = state.settings.receiptWidth === '80mm' ? '80mm' : '58mm';
+      const innerWidthMm = widthMm === '58mm' ? '54mm' : '74mm';
+
+      document.body.classList.add('printing-receipt');
+
+      area.style.display = 'block';
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      area.style.top = '0';
+      area.style.width = innerWidthMm;
+
+      requestAnimationFrame(() => {
+        const pxHeight = area.scrollHeight || 200;
+        const calculatedMm = Math.max(40, Math.ceil(pxHeight * 0.264583) + 8);
+
+        area.style.display = '';
+        area.style.position = '';
+        area.style.left = '';
+        area.style.top = '';
+
+        applyPrintPageSize(widthMm, innerWidthMm, calculatedMm);
+
+        const cleanup = () => {
+          document.body.classList.remove('printing-receipt');
+          window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+
+        setTimeout(() => {
+          window.print();
+        }, 120);
+      });
+    }
+
+    function printServiceTicket(orderId) {
+      const o = (state.serviceOrders || []).find(x => x.id === orderId);
+      if (!o) return;
+      const area = document.getElementById('print-receipt-area');
+      const widthMm = state.settings.receiptWidth === '80mm' ? '80mm' : '58mm';
+      const innerWidthMm = widthMm === '58mm' ? '54mm' : '74mm';
+      applyPrintPageSize(widthMm, innerWidthMm);
+      area.innerHTML = `
+        <div style="text-align:center; margin-bottom:6px;">
+          <div style="font-size:13px; font-weight:bold;">${escapeHtml(state.settings.storeName)}</div>
+          <div style="font-size:10px;">TIKET LAUNDRY / JASA</div>
+        </div>
+        <div style="border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; font-size:10px;">
+          <div>Tiket: ${escapeHtml(o.ticketNo)}</div>
+          <div>Tgl: ${formatDateTime(o.createdAt)}</div>
+          <div>Pelanggan: ${escapeHtml(o.customerName)} (${escapeHtml(o.customerPhone || '-')})</div>
+        </div>
+        <div style="padding:6px 0; font-size:10px;">
+          ${(o.items || []).map(i => `<div><strong>${escapeHtml(i.name)}</strong> — ${i.qty} ${escapeHtml(i.unit)} x ${rp(i.price)}</div>`).join('')}
+          ${o.notes ? `<div style="margin-top:4px;">Catatan: ${escapeHtml(o.notes)}</div>` : ''}
+        </div>
+        <div style="border-top:1px dashed #000; padding-top:4px; font-size:10px;">
+          <div>Total: <strong>${rp(o.total)}</strong></div>
+          <div>Terbayar: ${rp(o.paidAmount)} (${escapeHtml(o.paymentStatus)})</div>
+          <div>Sisa: <strong>${rp(o.remainingAmount)}</strong></div>
+        </div>
+      `;
+      triggerReceiptPrint();
+    }
+
     document.addEventListener('keydown', (e) => {
       if (!currentUser) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
@@ -1277,7 +1679,7 @@ let reportStockCardPage = 1;
       if (!incomeEl || !countEl) return;
 
       const today = todayISO();
-      const todayTx = getFilteredTransactionsByUnit(state.transactions).filter(t => (t.date || '').startsWith(today));
+      const todayTx = (state.transactions || []).filter(t => (t.date || '').startsWith(today));
       const todayRevenue = todayTx.reduce((s, t) => s + (Number(t.total) || 0), 0);
 
       incomeEl.textContent = rp(todayRevenue);
@@ -1325,6 +1727,7 @@ let reportStockCardPage = 1;
       const titles = {
         dashboard: ['Dashboard', 'Ringkasan operasional & performa toko'],
         pos: ['Kasir (POS)', 'Transaksi cepat, multi-pembayaran & cetak struk'],
+        services: ['Jasa & Laundry', 'Paket tarif, tiket antrean, DP/pelunasan & cetak tiket jasa'],
         products: ['Produk & Multi-Satuan', 'Kelola katalog barang, HPP, harga jual & konversi unit'],
         opname: ['Stok Opname & Kedaluwarsa', 'Pencocokan stok fisik vs sistem & pantauan FEFO'],
         damaged: ['Barang Rusak & Pemusnahan', 'Catat barang rusak/expired, klaim retur supplier, diskon cuci gudang & berita acara pemusnahan'],
@@ -1343,6 +1746,7 @@ let reportStockCardPage = 1;
       switch (viewId) {
         case 'dashboard': renderDashboard(container); break;
         case 'pos': renderPOS(container); break;
+        case 'services': renderServices(container); break;
         case 'products': renderProducts(container); break;
         case 'opname': renderOpname(container); break;
         case 'damaged': renderDamagedGoods(container); break;
@@ -1533,6 +1937,7 @@ let reportStockCardPage = 1;
 
       // 1. Kembalikan stok produk (lewati item jasa/laundry)
       (tx.items || []).forEach(item => {
+        if (tx.sourceType === 'service' || String(item.name || '').startsWith('[Jasa]')) return;
         const p = state.products.find(x => x.id === item.productId);
         if (p) {
           p.stock = (Number(p.stock) || 0) + (Number(item.qty) || 0);
@@ -1550,6 +1955,14 @@ let reportStockCardPage = 1;
           c.points = Math.max(0, (Number(c.points) || 0) - earned + refundedPoints);
           c.totalSpent = Math.max(0, (Number(c.totalSpent) || 0) - (Number(tx.total) || 0));
           c.visitCount = Math.max(0, (Number(c.visitCount) || 0) - 1);
+        }
+      }
+
+      // 3. Bersihkan referensi transaksi pada order jasa/laundry jika ada
+      if (tx.serviceOrderId && Array.isArray(state.serviceOrders)) {
+        const order = state.serviceOrders.find(o => o.id === tx.serviceOrderId);
+        if (order && Array.isArray(order.linkedTxIds)) {
+          order.linkedTxIds = order.linkedTxIds.filter(id => id !== tx.id);
         }
       }
     }
@@ -2359,9 +2772,6 @@ let reportStockCardPage = 1;
                   <i class="fa-solid fa-magnifying-glass"></i> Cari
                 </button>
               </div>
-              <button type="button" onclick="openCategoryManagerModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                <i class="fa-solid fa-tags text-brand-500"></i> Kategori (${(state.categories || []).length})
-              </button>
               <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap">
                 <i class="fa-solid fa-plus"></i> Tambah Produk Baru
               </button>
@@ -2486,14 +2896,9 @@ let reportStockCardPage = 1;
               </div>
             </div>
             <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="font-semibold text-slate-600">Kategori</label>
-                <button type="button" onclick="openCategoryManagerModal('prod-cat')" class="text-[10px] font-semibold text-brand-600 hover:underline cursor-pointer">
-                  + Kelola Kategori
-                </button>
-              </div>
+              <label class="block font-semibold text-slate-600 mb-1">Kategori</label>
               <select id="prod-cat" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-                ${(state.categories || []).map(c => `<option value="${escapeHtml(c)}" ${p.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                ${state.categories.map(c => `<option value="${escapeHtml(c)}" ${p.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -5286,7 +5691,7 @@ let reportStockCardPage = 1;
       const includePO = options.includePO !== undefined ? options.includePO : cfIncludePOInCashflow;
       const entries = [];
 
-      // 1. Penjualan POS (split Tunai vs Non-Tunai)
+      // 1. Penjualan POS & Jasa (split Tunai vs Non-Tunai)
       (state.transactions || []).forEach(t => {
         const payments = Array.isArray(t.payments) && t.payments.length > 0
           ? t.payments
@@ -5310,7 +5715,7 @@ let reportStockCardPage = 1;
             type: 'in',
             channel: 'cash',
             methodLabel: 'Tunai',
-            category: 'Penjualan POS (Tunai)',
+            category: t.sourceType === 'service' ? 'Pendapatan Jasa (Tunai)' : 'Penjualan POS (Tunai)',
             description: `Struk ${t.invoiceNo}${change > 0 ? ` (Kembalian ${rp(change)})` : ''}`,
             amount: cashNet,
             cashImpact: cashNet,
@@ -5326,7 +5731,7 @@ let reportStockCardPage = 1;
             type: 'in',
             channel: 'non-cash',
             methodLabel: methods || 'Non-Tunai',
-            category: 'Penjualan POS (Non-Tunai)',
+            category: t.sourceType === 'service' ? 'Pendapatan Jasa (Non-Tunai)' : 'Penjualan POS (Non-Tunai)',
             description: `Struk ${t.invoiceNo} (${methods})`,
             amount: nonCashGross,
             cashImpact: 0,
@@ -6139,9 +6544,9 @@ let reportStockCardPage = 1;
   });
 
   (state.transactions || []).forEach(tx => {
-    
+    if (tx.sourceType === 'service') return;
     (tx.items || []).forEach(item => {
-      if (item.productId === productId) {
+      if (item.productId === productId && !String(item.name || '').startsWith('[Jasa]')) {
         events.push({
           date: tx.date,
           type: 'out',
@@ -6323,7 +6728,7 @@ function printStockCardReport() {
 }
 
 function renderReports(el) {
-      const filteredTx = filterTxByDateRange(getFilteredTransactionsByUnit(state.transactions));
+      const filteredTx = filterTxByDateRange(state.transactions);
       const rev = filteredTx.reduce((s, t) => s + t.total, 0);
       const cost = filteredTx.reduce((s, t) => s + t.totalCost, 0);
       const grossProfit = rev - cost;
@@ -8220,1081 +8625,7 @@ function initDeliBarcodeScanner() {
       });
     }
 
-
-    // === MULTI-UNIT: MINIMARKET, LAUNDRY, WARMINDO, WARKOP ===
-    const BUSINESS_UNITS = [
-      { id: 'minimarket', label: 'Minimarket', icon: 'fa-basket-shopping', prefix: 'MMK', badge: 'bg-brand-50 text-brand-700' },
-      { id: 'laundry',    label: 'Laundry',    icon: 'fa-soap',            prefix: 'LND', badge: 'bg-blue-50 text-blue-700' },
-      { id: 'warmindo',   label: 'Warmindo',   icon: 'fa-bowl-food',       prefix: 'WMN', badge: 'bg-amber-50 text-amber-700' },
-      { id: 'warkop',     label: 'Warkop',     icon: 'fa-mug-hot',         prefix: 'WKP', badge: 'bg-emerald-50 text-emerald-700' }
-    ];
-    const UNIT_STORAGE_KEY = 'deorange_active_unit';
-    let activeUnitFilter = localStorage.getItem(UNIT_STORAGE_KEY) || 'all';
-    let posUnitMode = 'minimarket';
-    let posTableNo = '';
-    let posOrderType = 'Dine-In';
-    let posKitchenNote = '';
-
-    function getUnitMeta(unitId) {
-      return BUSINESS_UNITS.find(u => u.id === unitId) || BUSINESS_UNITS[0];
-    }
-    function inferUnitForProduct(p) {
-      if (p && p.unitId) return p.unitId;
-      const cat = String(p?.category || '').toLowerCase();
-      if (cat.includes('laundry') || cat.includes('jasa')) return 'laundry';
-      if (cat.includes('mie') || cat.includes('warmindo') || cat.includes('nasi')) return 'warmindo';
-      if (cat.includes('kopi') || cat.includes('warkop') || cat.includes('seduh')) return 'warkop';
-      return 'minimarket';
-    }
-    function inferUnitForTx(tx) {
-      if (tx && tx.unitId) return tx.unitId;
-      if (tx && tx.sourceType === 'service') return 'laundry';
-      return 'minimarket';
-    }
-    function ensureMultiUnitState() {
-      state.settings = state.settings || {};
-      state.settings.activeUnits = Array.isArray(state.settings.activeUnits) && state.settings.activeUnits.length
-        ? state.settings.activeUnits
-        : BUSINESS_UNITS.map(u => u.id);
-      (state.products || []).forEach(p => { if (!p.unitId) p.unitId = inferUnitForProduct(p); });
-      (state.transactions || []).forEach(t => { if (!t.unitId) t.unitId = inferUnitForTx(t); });
-      (state.serviceOrders || []).forEach(o => { if (!o.unitId) o.unitId = 'laundry'; });
-      (state.operationalExpenses || []).forEach(o => { if (!o.unitId) o.unitId = 'minimarket'; });
-      (state.cashAdvances || []).forEach(k => { if (!k.unitId) k.unitId = 'minimarket'; });
-      (state.ownerDeposits || []).forEach(d => { if (!d.unitId) d.unitId = 'minimarket'; });
-      if (!state.unitTables) {
-        state.unitTables = {
-          warmindo: ['M-01', 'M-02', 'M-03', 'M-04', 'M-05', 'Lesehan 1', 'Lesehan 2'],
-          warkop:   ['K-01', 'K-02', 'K-03', 'K-04', 'Bar 1', 'Bar 2', 'Teras 1']
-        };
-      }
-      if (activeUnitFilter !== 'all') posUnitMode = activeUnitFilter;
-    }
-    function setActiveUnitFilter(unitId) {
-      activeUnitFilter = unitId || 'all';
-      localStorage.setItem(UNIT_STORAGE_KEY, activeUnitFilter);
-      if (activeUnitFilter !== 'all') posUnitMode = activeUnitFilter;
-      renderUnitSwitcherBar();
-      updateSidebarDailyIncome();
-      if (currentUser) navigateTo(currentView);
-    }
-    function renderUnitSwitcherBar() {
-      const header = document.querySelector('#app-shell header');
-      if (!header) return;
-      let bar = document.getElementById('multi-unit-bar');
-      if (!bar) {
-        bar = document.createElement('div');
-        bar.id = 'multi-unit-bar';
-        bar.className = 'no-print bg-white border-b border-slate-200 px-4 lg:px-6 py-2 flex items-center gap-2 overflow-x-auto';
-        header.insertAdjacentElement('afterend', bar);
-      }
-      const options = [{ id: 'all', label: 'Semua Unit', icon: 'fa-layer-group' }, ...BUSINESS_UNITS];
-      bar.innerHTML = `
-        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 shrink-0">
-          <i class="fa-solid fa-store text-brand-500 mr-1"></i>Unit:
-        </span>
-        ${options.map(u => {
-          const active = activeUnitFilter === u.id;
-          return `
-            <button type="button" onclick="setActiveUnitFilter('${u.id}')"
-              class="px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition cursor-pointer ${
-                active ? 'bg-brand-500 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }">
-              <i class="fa-solid ${u.icon} text-[11px]"></i>
-              <span>${u.label}</span>
-            </button>
-          `;
-        }).join('')}
-      `;
-    }
-    function getFilteredTransactionsByUnit(txList = state.transactions) {
-      if (activeUnitFilter === 'all') return txList || [];
-      return (txList || []).filter(t => inferUnitForTx(t) === activeUnitFilter);
-    }
-    function getFilteredProductsByUnit(prodList = state.products) {
-      if (activeUnitFilter === 'all') return prodList || [];
-      return (prodList || []).filter(p => inferUnitForProduct(p) === activeUnitFilter);
-    }
-    function setPosUnitMode(unitId) {
-      posUnitMode = unitId || 'minimarket';
-      const main = document.getElementById('main-content');
-      if (main && currentView === 'pos') renderPOS(main);
-    }
-    function renderKitchenTicket(tx) {
-      const unit = getUnitMeta(tx.unitId || 'warmindo');
-      const area = document.getElementById('print-receipt-area');
-      const widthMm = state.settings.receiptWidth === '80mm' ? '80mm' : '58mm';
-      const innerWidthMm = widthMm === '58mm' ? '54mm' : '74mm';
-      applyPrintPageSize(widthMm, innerWidthMm);
-      area.innerHTML = `
-        <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:6px;">
-          <div style="font-size:13px; font-weight:bold;">TIKET DAPUR / BAR (${unit.label.toUpperCase()})</div>
-          <div style="font-size:10px;">${escapeHtml(tx.invoiceNo)} • ${formatDateTime(tx.date)}</div>
-          <div style="font-size:11px; font-weight:bold;">Tipe: ${escapeHtml(tx.orderType || 'Dine-In')} ${tx.tableNo ? '• Meja ' + escapeHtml(tx.tableNo) : ''}</div>
-        </div>
-        <div style="font-size:11px;">
-          ${(tx.items || []).map(i => `<div style="padding:2px 0;"><strong>${i.qty}x</strong> ${escapeHtml(i.name)}</div>`).join('')}
-        </div>
-        ${tx.kitchenNote ? `<div style="border-top:1px dashed #000; margin-top:6px; padding-top:4px; font-size:10px;"><strong>Catatan:</strong> ${escapeHtml(tx.kitchenNote)}</div>` : ''}
-      `;
-      triggerReceiptPrint();
-    }
-
     initStorageAndAuth();
   </script>
-
-<script>
-(function() {
-  const LAUNDRY_CATEGORIES = ['Kiloan', 'Satuan', 'Express', 'Sepatu & Tas', 'Bedcover & Selimut', 'Lainnya'];
-  const LAUNDRY_UNITS = ['Kg', 'Pcs', 'Pasang', 'Set', 'Meter'];
-
-  window.ensureMultiUnitState = function() {
-    if (typeof state === 'undefined') return;
-    if (!state.activeUnit) state.activeUnit = 'minimarket';
-    if (!Array.isArray(state.laundryServices)) state.laundryServices = [];
-  };
-
-  window.getFilteredTransactionsByUnit = function(txList = []) {
-    return Array.isArray(txList) ? txList : [];
-  };
-
-  if (typeof window.renderUnitSwitcherBar !== 'function') {
-    window.renderUnitSwitcherBar = function() {};
-  }
-
-  window.getAddDataModalTitle = function() {
-    return (typeof state !== 'undefined' && state.activeUnit === 'laundry')
-      ? 'Tambah Layanan Laundry'
-      : 'Tambah Produk Baru';
-  };
-
-  window.openAddDataModal = function(id = null) {
-    if (typeof state !== 'undefined' && state.activeUnit === 'laundry') {
-      window.openLaundryServiceModal(id);
-      return;
-    }
-    if (typeof openProductModal === 'function') {
-      openProductModal(id);
-    }
-  };
-
-  window.openLaundryServiceModal = function(id = null) {
-    window.ensureMultiUnitState();
-    const svc = id ? (state.laundryServices.find(x => x.id === id) || {}) : {};
-    const safeEscape = (v) => typeof escapeHtml === 'function' ? escapeHtml(v ?? '') : String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    const html = `
-      <form id="laundry-service-form" onsubmit="saveLaundryService(event, '${safeEscape(id || '')}')" class="space-y-3 text-xs">
-        <input type="hidden" id="lsvc-save-action" value="close" />
-        <div class="bg-brand-50 border border-brand-200 rounded-xl p-2.5 text-[11px] text-brand-800">
-          <i class="fa-solid fa-soap mr-1"></i>
-          <strong>Mode Jasa Laundry:</strong> Tanpa barcode/stok fisik gudang atau tanggal kedaluwarsa.
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Kode Jasa</label>
-            <div class="flex gap-1.5">
-              <input type="text" id="lsvc-code" required value="${safeEscape(svc.code || '')}" placeholder="LNG-001"
-                class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-              <button type="button" onclick="document.getElementById('lsvc-code').value='LNG-' + Math.floor(100 + Math.random() * 900);"
-                class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer font-semibold">
-                Auto
-              </button>
-            </div>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Kategori Jasa</label>
-            <select id="lsvc-cat" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-              ${LAUNDRY_CATEGORIES.map(c => `<option value="${safeEscape(c)}" ${svc.category === c ? 'selected' : ''}>${safeEscape(c)}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Nama Layanan Laundry</label>
-          <input type="text" id="lsvc-name" required value="${safeEscape(svc.name || '')}" placeholder="Contoh: Cuci Komplit Reguler"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Satuan Jasa</label>
-            <select id="lsvc-unit" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-              ${LAUNDRY_UNITS.map(u => `<option value="${u}" ${svc.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Tarif Jasa (Rp)</label>
-            <input type="number" id="lsvc-price" required min="0" value="${svc.price ?? 0}"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Est. Biaya Bahan</label>
-            <input type="number" id="lsvc-cost" min="0" value="${svc.materialCost ?? 0}"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Estimasi Selesai (Jam)</label>
-            <input type="number" id="lsvc-eta" min="1" value="${svc.etaHours ?? 48}"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Minimum Order</label>
-            <input type="number" id="lsvc-min" min="0" step="0.5" value="${svc.minOrder ?? 1}"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-          </div>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Catatan Layanan (Opsional)</label>
-          <input type="text" id="lsvc-note" value="${safeEscape(svc.note || '')}" placeholder="Termasuk cuci, kering, lipat, parfum"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-        </div>
-        <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 cursor-pointer">
-            Batal
-          </button>
-          ${!id ? `
-            <button type="submit" onclick="document.getElementById('lsvc-save-action').value='add_another'"
-              class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer">
-              <i class="fa-solid fa-plus mr-1"></i>Simpan & Tambah Lagi
-            </button>
-          ` : ''}
-          <button type="submit" onclick="document.getElementById('lsvc-save-action').value='close'"
-            class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold cursor-pointer">
-            <i class="fa-solid fa-floppy-disk mr-1"></i>Simpan Layanan
-          </button>
-        </div>
-      </form>
-    `;
-    if (typeof openModal === 'function') {
-      openModal(id ? 'Edit Layanan Laundry' : window.getAddDataModalTitle(), html, 'max-w-lg');
-    }
-  };
-
-  window.saveLaundryService = function(e, id) {
-    e.preventDefault();
-    window.ensureMultiUnitState();
-    const action = document.getElementById('lsvc-save-action')?.value || 'close';
-    const genIdFn = typeof genId === 'function' ? genId : (p) => `${p}_${Date.now()}`;
-    const item = {
-      id: id || genIdFn('SVC'),
-      code: document.getElementById('lsvc-code').value.trim(),
-      category: document.getElementById('lsvc-cat').value,
-      name: document.getElementById('lsvc-name').value.trim(),
-      unit: document.getElementById('lsvc-unit').value,
-      price: Number(document.getElementById('lsvc-price').value) || 0,
-      materialCost: Number(document.getElementById('lsvc-cost').value) || 0,
-      etaHours: Number(document.getElementById('lsvc-eta').value) || 24,
-      minOrder: Number(document.getElementById('lsvc-min').value) || 1,
-      note: document.getElementById('lsvc-note').value.trim(),
-      type: 'service'
-    };
-
-    if (id) {
-      const idx = state.laundryServices.findIndex(x => x.id === id);
-      if (idx >= 0) state.laundryServices[idx] = item;
-    } else {
-      state.laundryServices.push(item);
-    }
-
-    if (typeof saveState === 'function') saveState();
-    if (typeof showToast === 'function') showToast(`Layanan "${item.name}" tersimpan.`, 'success');
-
-    if (action === 'add_another') {
-      window.openLaundryServiceModal();
-      setTimeout(() => document.getElementById('lsvc-code')?.focus(), 50);
-      return;
-    }
-    if (typeof closeModal === 'function') closeModal();
-    if (typeof currentView !== 'undefined' && currentView === 'products' && typeof renderProducts === 'function') {
-      renderProducts(document.getElementById('main-content'));
-    }
-  };
-
-  // Patch normalizeState if present so activeUnit & laundryServices persist
-  if (typeof window.normalizeState === 'function' && !window.__laundryNormPatched) {
-    const origNorm = window.normalizeState;
-    window.normalizeState = function(parsed) {
-      const res = origNorm(parsed);
-      if (res && parsed) {
-        if (parsed.activeUnit) res.activeUnit = parsed.activeUnit;
-        if (Array.isArray(parsed.laundryServices)) res.laundryServices = parsed.laundryServices;
-      }
-      return res;
-    };
-    window.__laundryNormPatched = true;
-  }
-
-  // Ensure initial state has multi-unit fields
-  window.ensureMultiUnitState();
-})();
-</script>
-
-
-<script>
-// === UNIT LAUNDRY (BIDANG JASA) — FULL PATCH ===
-(function() {
-  const LAUNDRY_STAGES = ['Antrean', 'Cuci', 'Kering', 'Setrika', 'Siap Diambil', 'Selesai'];
-
-  function getActiveUnitId() {
-    if (typeof state === 'undefined' || !state) return 'minimarket';
-    return state.activeUnit || state.activeUnitId || state.settings?.activeUnitId || 'minimarket';
-  }
-
-  function isLaundryUnit(unitId) {
-    const u = String(unitId || getActiveUnitId()).toLowerCase();
-    return u.includes('laundry') || u === 'jasa';
-  }
-
-  function ensureLaundryServiceState() {
-    if (typeof state === 'undefined' || !state) return;
-    if (!state.activeUnit) state.activeUnit = 'minimarket';
-    if (!Array.isArray(state.laundryServices)) state.laundryServices = [];
-    if (!Array.isArray(state.laundryCatalog) || state.laundryCatalog.length === 0) {
-      state.laundryCatalog = [
-        { id: 'SRV-KG-REG', code: 'LND-01', name: 'Cuci Komplit Reguler', pricingType: 'kg', unitLabel: 'Kg', price: 7000, durationHours: 48, active: true },
-        { id: 'SRV-KG-EXP', code: 'LND-02', name: 'Cuci Komplit Express', pricingType: 'kg', unitLabel: 'Kg', price: 12000, durationHours: 6, active: true },
-        { id: 'SRV-STR', code: 'LND-03', name: 'Setrika Saja', pricingType: 'kg', unitLabel: 'Kg', price: 5000, durationHours: 24, active: true },
-        { id: 'SRV-BD', code: 'LND-04', name: 'Bed Cover / Selimut', pricingType: 'pcs', unitLabel: 'Pcs', price: 25000, durationHours: 72, active: true }
-      ];
-    }
-    if (!Array.isArray(state.laundryOrders)) {
-      state.laundryOrders = [];
-    }
-  }
-
-  window.ensureMultiUnitState = ensureLaundryServiceState;
-
-  function getLaundryBadgeClass(status) {
-    const map = {
-      'Antrean': 'bg-slate-100 text-slate-700',
-      'Cuci': 'bg-blue-50 text-blue-700',
-      'Kering': 'bg-cyan-50 text-cyan-700',
-      'Setrika': 'bg-amber-50 text-amber-700',
-      'Siap Diambil': 'bg-emerald-50 text-emerald-700',
-      'Selesai': 'bg-brand-50 text-brand-700'
-    };
-    return map[status] || 'bg-slate-100 text-slate-600';
-  }
-
-  // Filter transaksi per unit bila unitId tersedia (kompatibel dengan transaksi lama tanpa unitId)
-  if (typeof window.getFilteredTransactionsByUnit === 'function' && !window.__laundryTxFilterPatched) {
-    const origFilterTx = window.getFilteredTransactionsByUnit;
-    window.getFilteredTransactionsByUnit = function(list) {
-      const arr = origFilterTx(list);
-      const activeId = getActiveUnitId();
-      if (!activeId) return arr;
-      return arr.filter(t => !t.unitId || t.unitId === activeId);
-    };
-    window.__laundryTxFilterPatched = true;
-  }
-
-  // Sidebar khusus unit Laundry
-  if (typeof renderSidebar === 'function' && !window.__laundrySidebarPatched) {
-    const origRenderSidebar = renderSidebar;
-    renderSidebar = function() {
-      ensureLaundryServiceState();
-      if (!isLaundryUnit()) return origRenderSidebar();
-      const nav = document.getElementById('sidebar-nav');
-      if (!nav || typeof currentUser === 'undefined' || !currentUser) return origRenderSidebar();
-
-      const laundryNav = [
-        { id: 'dashboard', label: 'Dashboard Jasa', icon: 'fa-chart-pie', roles: ['Administrator', 'Supervisor', 'Kasir'] },
-        { id: 'laundry_pos', label: 'Kasir & Order Laundry', icon: 'fa-soap', roles: ['Administrator', 'Supervisor', 'Kasir'] },
-        { id: 'laundry_queue', label: 'Antrean & Proses Cuci', icon: 'fa-jug-detergent', roles: ['Administrator', 'Supervisor', 'Kasir'] },
-        { id: 'laundry_catalog', label: 'Tarif & Paket Jasa', icon: 'fa-tags', roles: ['Administrator', 'Supervisor'] },
-        { id: 'purchasing', label: 'Belanja Perlengkapan', icon: 'fa-bottle-droplet', roles: ['Administrator', 'Supervisor'] },
-        { id: 'shift', label: 'Shift & Arus Kas', icon: 'fa-wallet', roles: ['Administrator', 'Supervisor', 'Kasir'] },
-        { id: 'payroll', label: 'Payroll Karyawan', icon: 'fa-money-check-dollar', roles: ['Administrator', 'Supervisor'] },
-        { id: 'debts', label: 'Hutang, Piutang & Setoran', icon: 'fa-hand-holding-dollar', roles: ['Administrator', 'Supervisor', 'Kasir'] },
-        { id: 'customers', label: 'Pelanggan & Loyalitas', icon: 'fa-users', roles: ['Administrator', 'Supervisor', 'Kasir'] },
-        { id: 'reports', label: 'Laporan Jasa & Kas', icon: 'fa-file-invoice-dollar', roles: ['Administrator', 'Supervisor'] },
-        { id: 'settings', label: 'Pengaturan & User', icon: 'fa-gear', roles: ['Administrator'] }
-      ];
-
-      const allowed = laundryNav.filter(item => item.roles.includes(currentUser.role));
-      nav.innerHTML = allowed.map(item => {
-        const active = (typeof currentView !== 'undefined' && currentView === item.id);
-        return `
-          <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-            active
-              ? 'bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
-          }">
-            <i class="fa-solid ${item.icon} w-4 text-center ${active ? 'text-brand-600' : 'text-slate-400'}"></i>
-            <span class="truncate">${item.label}</span>
-          </button>
-        `;
-      }).join('');
-    };
-    window.__laundrySidebarPatched = true;
-  }
-
-  // Routing view khusus Laundry
-  if (typeof navigateTo === 'function' && !window.__laundryNavPatched) {
-    const origNavigateTo = navigateTo;
-    navigateTo = function(viewId) {
-      ensureLaundryServiceState();
-      if (isLaundryUnit() && viewId === 'pos') viewId = 'laundry_pos';
-      if (isLaundryUnit() && ['products', 'opname', 'damaged'].includes(viewId)) {
-        viewId = 'laundry_catalog';
-      }
-
-      const laundryViews = ['laundry_pos', 'laundry_queue', 'laundry_catalog'];
-      if (!laundryViews.includes(viewId)) {
-        return origNavigateTo(viewId);
-      }
-
-      currentView = viewId;
-      renderSidebar();
-      const container = document.getElementById('main-content');
-      const titles = {
-        laundry_pos: ['Kasir & Order Laundry', 'Input cucian kiloan/satuan, DP/pelunasan & cetak nota'],
-        laundry_queue: ['Antrean & Proses Cuci', 'Pantau progres cuci, kering, setrika & serah-terima'],
-        laundry_catalog: ['Tarif & Paket Jasa', 'Kelola layanan laundry, satuan kg/pcs & estimasi selesai']
-      };
-      const titleEl = document.getElementById('page-title');
-      const subEl = document.getElementById('page-subtitle');
-      if (titleEl) titleEl.textContent = titles[viewId][0];
-      if (subEl) subEl.textContent = titles[viewId][1];
-
-      if (viewId === 'laundry_pos') renderLaundryPOS(container);
-      if (viewId === 'laundry_queue') renderLaundryQueue(container);
-      if (viewId === 'laundry_catalog') renderLaundryCatalog(container);
-    };
-    window.__laundryNavPatched = true;
-  }
-
-  window.renderLaundryPOS = function(el) {
-    if (!el) return;
-    ensureLaundryServiceState();
-    const activeServices = state.laundryCatalog.filter(s => s.active !== false);
-    const fmtDT = typeof formatDateTime === 'function' ? formatDateTime : (v) => new Date(v).toLocaleString('id-ID');
-    const fmtRp = typeof rp === 'function' ? rp : (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-    const esc = typeof escapeHtml === 'function' ? escapeHtml : (s) => String(s ?? '');
-
-    el.innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 fade-in">
-        <form onsubmit="submitLaundryOrder(event)" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-4 text-xs">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="font-bold text-sm text-slate-900">Order Jasa Laundry Baru</h3>
-            <span class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 font-semibold text-[10px]">Bidang Jasa</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block font-semibold mb-1">Pelanggan (Member / Umum)</label>
-              <select id="lnd-cust" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-                <option value="">Pelanggan Umum</option>
-                ${(state.customers || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.phone || '-')})</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Nama / No. HP (Jika Umum)</label>
-              <input id="lnd-phone" placeholder="Contoh: Rina - 0812..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="sm:col-span-2">
-              <label class="block font-semibold mb-1">Paket / Layanan Jasa</label>
-              <select id="lnd-service" onchange="recalcLaundryOrder()" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold">
-                ${activeServices.map(s => `<option value="${esc(s.id)}" data-price="${s.price}" data-hours="${s.durationHours || 48}">${esc(s.name)} (${fmtRp(s.price)}/${esc(s.unitLabel)})</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Qty (Kg / Pcs)</label>
-              <input type="number" id="lnd-qty" step="0.1" min="0.1" value="3" required oninput="recalcLaundryOrder()" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold text-right" />
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block font-semibold mb-1">Parfum / Catatan</label>
-              <input id="lnd-note" placeholder="Contoh: Lavender, kancing rapuh" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Pembayaran Awal / DP</label>
-              <input type="number" id="lnd-paid" min="0" value="0" oninput="recalcLaundryOrder()" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold text-right" />
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Metode Bayar</label>
-              <select id="lnd-method" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-                <option value="Tunai">Tunai</option>
-                <option value="QRIS">QRIS</option>
-                <option value="Transfer Bank">Transfer Bank</option>
-              </select>
-            </div>
-          </div>
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="text-[11px] text-slate-500">Estimasi Selesai</div>
-              <div id="lnd-eta" class="font-bold text-slate-800">-</div>
-            </div>
-            <div class="text-right">
-              <div class="text-[11px] text-slate-500">Total Jasa / Sisa Tagihan</div>
-              <div class="text-base font-extrabold text-brand-600"><span id="lnd-total">Rp 0</span> <span class="text-xs text-slate-500 font-semibold">(Sisa: <span id="lnd-due">Rp 0</span>)</span></div>
-            </div>
-          </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold cursor-pointer">
-            <i class="fa-solid fa-check-circle mr-1.5"></i>Simpan Order Laundry
-          </button>
-        </form>
-
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h4 class="font-bold text-sm text-slate-900">Order Aktif Terbaru</h4>
-            <button onclick="navigateTo('laundry_queue')" class="text-xs font-semibold text-brand-600 hover:underline cursor-pointer">Buka Board</button>
-          </div>
-          <div class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
-            ${state.laundryOrders.slice().reverse().slice(0, 10).map(o => `
-              <div class="p-4 flex items-center justify-between gap-2 text-xs">
-                <div>
-                  <div class="font-bold text-slate-800">${esc(o.ticketNo)} • ${esc(o.customerName)}</div>
-                  <div class="text-[11px] text-slate-500">${esc(o.serviceName)} (${o.qty} ${esc(o.unitLabel)})</div>
-                </div>
-                <div class="text-right">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getLaundryBadgeClass(o.status)}">${esc(o.status)}</span>
-                  <div class="font-bold text-slate-900 mt-1">${fmtRp(o.total)}</div>
-                </div>
-              </div>
-            `).join('') || `<div class="p-8 text-center text-xs text-slate-400">Belum ada order laundry.</div>`}
-          </div>
-        </div>
-      </div>
-    `;
-    window.recalcLaundryOrder();
-  };
-
-  window.recalcLaundryOrder = function() {
-    const sel = document.getElementById('lnd-service');
-    if (!sel) return;
-    const fmtDT = typeof formatDateTime === 'function' ? formatDateTime : (v) => new Date(v).toLocaleString('id-ID');
-    const fmtRp = typeof rp === 'function' ? rp : (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-    const opt = sel.options[sel.selectedIndex];
-    const price = Number(opt?.dataset?.price) || 0;
-    const hours = Number(opt?.dataset?.hours) || 48;
-    const qty = Math.max(0, Number(document.getElementById('lnd-qty')?.value) || 0);
-    const paid = Math.max(0, Number(document.getElementById('lnd-paid')?.value) || 0);
-    const total = Math.round(price * qty);
-    const due = Math.max(0, total - paid);
-    const eta = new Date(Date.now() + hours * 3600 * 1000);
-    document.getElementById('lnd-total').textContent = fmtRp(total);
-    document.getElementById('lnd-due').textContent = fmtRp(due);
-    document.getElementById('lnd-eta').textContent = fmtDT(eta.toISOString());
-  };
-
-  window.submitLaundryOrder = function(e) {
-    e.preventDefault();
-    ensureLaundryServiceState();
-    const genIdFn = typeof genId === 'function' ? genId : (p) => `${p}_${Date.now()}`;
-    const todayStr = typeof todayISO === 'function' ? todayISO() : new Date().toISOString().slice(0, 10);
-    const custId = document.getElementById('lnd-cust').value;
-    const cust = (state.customers || []).find(c => c.id === custId);
-    const phoneNote = document.getElementById('lnd-phone').value.trim();
-    const srvId = document.getElementById('lnd-service').value;
-    const srv = state.laundryCatalog.find(s => s.id === srvId);
-    if (!srv) return;
-
-    const qty = Math.max(0.1, Number(document.getElementById('lnd-qty').value) || 0);
-    const total = Math.round(qty * (Number(srv.price) || 0));
-    const paid = Math.max(0, Number(document.getElementById('lnd-paid').value) || 0);
-    const method = document.getElementById('lnd-method').value;
-    const note = document.getElementById('lnd-note').value.trim();
-    const ticketNo = 'LND/' + todayStr.slice(2).replace(/-/g, '') + '/' + String(state.laundryOrders.length + 1).padStart(4, '0');
-    const dueAt = new Date(Date.now() + (Number(srv.durationHours) || 48) * 3600 * 1000).toISOString();
-    const unitId = getActiveUnitId();
-
-    const order = {
-      id: genIdFn('LND'),
-      unitId,
-      ticketNo,
-      date: new Date().toISOString(),
-      dueAt,
-      customerId: custId || null,
-      customerName: cust ? cust.name : (phoneNote || 'Pelanggan Umum'),
-      serviceId: srv.id,
-      serviceName: srv.name,
-      unitLabel: srv.unitLabel || 'Kg',
-      qty,
-      price: srv.price,
-      total,
-      paidAmount: Math.min(total, paid),
-      paymentMethod: method,
-      paymentStatus: paid >= total ? 'Lunas' : (paid > 0 ? 'DP' : 'Belum Bayar'),
-      status: 'Antrean',
-      note,
-      cashierName: currentUser?.name || 'Kasir'
-    };
-    state.laundryOrders.push(order);
-
-    if (order.paidAmount > 0) {
-      state.transactions.push({
-        id: genIdFn('TX'),
-        unitId,
-        invoiceNo: ticketNo,
-        date: order.date,
-        cashierName: currentUser?.name || 'Kasir',
-        customerId: order.customerId,
-        items: [{ productId: srv.id, name: `${srv.name} (${order.paymentStatus})`, unit: order.unitLabel, price: order.paidAmount, cost: 0, qty: 1, discount: 0 }],
-        subtotal: order.paidAmount,
-        globalDiscount: 0,
-        pointDiscount: 0,
-        total: order.paidAmount,
-        totalCost: 0,
-        payments: [{ method, amount: order.paidAmount }],
-        change: 0
-      });
-    }
-
-    const sisa = Math.max(0, total - order.paidAmount);
-    if (sisa > 0) {
-      state.receivables.push({
-        id: genIdFn('PTG'),
-        orderId: order.id,
-        date: order.date,
-        debtor: order.customerName,
-        amount: sisa,
-        paidAmount: 0,
-        dueDate: dueAt.split('T')[0],
-        note: `Sisa Laundry ${ticketNo} (${srv.name})`,
-        status: 'Belum Lunas',
-        payments: []
-      });
-    }
-
-    if (typeof saveState === 'function') saveState();
-    if (typeof updateSidebarDailyIncome === 'function') updateSidebarDailyIncome();
-    renderLaundryPOS(document.getElementById('main-content'));
-    if (typeof showToast === 'function') showToast(`Order ${ticketNo} tersimpan.`, 'success');
-  };
-
-  window.renderLaundryQueue = function(el) {
-    if (!el) return;
-    ensureLaundryServiceState();
-    const fmtDT = typeof formatDateTime === 'function' ? formatDateTime : (v) => new Date(v).toLocaleString('id-ID');
-    const fmtRp = typeof rp === 'function' ? rp : (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-    const esc = typeof escapeHtml === 'function' ? escapeHtml : (s) => String(s ?? '');
-    const orders = state.laundryOrders.slice().reverse();
-
-    el.innerHTML = `
-      <div class="space-y-4 fade-in">
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          ${LAUNDRY_STAGES.map(st => {
-            const count = orders.filter(o => o.status === st).length;
-            return `<div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">${st}</div><div class="text-2xl font-extrabold text-slate-900 mt-1">${count}</div></div>`;
-          }).join('')}
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
-                <tr>
-                  <th class="px-4 py-3">No. Tiket</th>
-                  <th class="px-4 py-3">Pelanggan</th>
-                  <th class="px-4 py-3">Layanan</th>
-                  <th class="px-4 py-3">Estimasi Selesai</th>
-                  <th class="px-4 py-3 text-right">Total / Bayar</th>
-                  <th class="px-4 py-3">Status Proses</th>
-                  <th class="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${orders.map(o => {
-                  const due = Math.max(0, (Number(o.total) || 0) - (Number(o.paidAmount) || 0));
-                  return `
-                    <tr>
-                      <td class="px-4 py-3 font-mono font-bold">${esc(o.ticketNo)}</td>
-                      <td class="px-4 py-3 font-semibold">${esc(o.customerName)}</td>
-                      <td class="px-4 py-3">${esc(o.serviceName)} (${o.qty} ${esc(o.unitLabel)})</td>
-                      <td class="px-4 py-3 text-slate-500">${fmtDT(o.dueAt)}</td>
-                      <td class="px-4 py-3 text-right">
-                        ${fmtRp(o.total)}
-                        <div class="text-[10px] ${due > 0 ? 'text-amber-600 font-semibold' : 'text-emerald-600'}">
-                          Bayar: ${fmtRp(o.paidAmount)}${due > 0 ? ` • Sisa: ${fmtRp(due)}` : ' • Lunas'}
-                        </div>
-                      </td>
-                      <td class="px-4 py-3">
-                        <select onchange="updateLaundryOrderStatus('${esc(o.id)}', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold">
-                          ${LAUNDRY_STAGES.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-                        </select>
-                      </td>
-                      <td class="px-4 py-3 text-right">
-                        ${due > 0
-                          ? `<button onclick="settleLaundryOrder('${esc(o.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">Lunasi</button>`
-                          : `<span class="text-[11px] text-slate-400">Lunas</span>`}
-                      </td>
-                    </tr>
-                  `;
-                }).join('') || `<tr><td colspan="7" class="p-8 text-center text-slate-400">Belum ada antrean cucian.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    `;
-  };
-
-  window.settleLaundryOrder = function(orderId) {
-    ensureLaundryServiceState();
-    const o = state.laundryOrders.find(x => x.id === orderId);
-    if (!o) return;
-    const due = Math.max(0, (Number(o.total) || 0) - (Number(o.paidAmount) || 0));
-    if (due <= 0) return;
-
-    const genIdFn = typeof genId === 'function' ? genId : (p) => `${p}_${Date.now()}`;
-    const nowIso = new Date().toISOString();
-    o.paidAmount = o.total;
-    o.paymentStatus = 'Lunas';
-
-    state.transactions.push({
-      id: genIdFn('TX'),
-      unitId: o.unitId || getActiveUnitId(),
-      invoiceNo: `${o.ticketNo}-LUNAS`,
-      date: nowIso,
-      cashierName: currentUser?.name || 'Kasir',
-      customerId: o.customerId || null,
-      items: [{ productId: o.serviceId, name: `Pelunasan ${o.serviceName}`, unit: o.unitLabel, price: due, cost: 0, qty: 1, discount: 0 }],
-      subtotal: due,
-      globalDiscount: 0,
-      pointDiscount: 0,
-      total: due,
-      totalCost: 0,
-      payments: [{ method: o.paymentMethod || 'Tunai', amount: due }],
-      change: 0
-    });
-
-    const rec = (state.receivables || []).find(r => r.orderId === o.id || (r.note && r.note.includes(o.ticketNo)));
-    if (rec) {
-      rec.paidAmount = rec.amount;
-      rec.status = 'Lunas';
-    }
-
-    if (typeof saveState === 'function') saveState();
-    if (typeof updateSidebarDailyIncome === 'function') updateSidebarDailyIncome();
-    renderLaundryQueue(document.getElementById('main-content'));
-    if (typeof showToast === 'function') showToast(`Pelunasan ${o.ticketNo} berhasil dicatat.`, 'success');
-  };
-
-  window.updateLaundryOrderStatus = function(id, status) {
-    const o = state.laundryOrders.find(x => x.id === id);
-    if (!o) return;
-    o.status = status;
-    if (typeof saveState === 'function') saveState();
-    renderLaundryQueue(document.getElementById('main-content'));
-    if (typeof showToast === 'function') showToast(`Status ${o.ticketNo} diubah ke "${status}".`, 'info');
-  };
-
-  window.renderLaundryCatalog = function(el) {
-    if (!el) return;
-    ensureLaundryServiceState();
-    const fmtRp = typeof rp === 'function' ? rp : (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-    const esc = typeof escapeHtml === 'function' ? escapeHtml : (s) => String(s ?? '');
-
-    el.innerHTML = `
-      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden fade-in">
-        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 class="font-bold text-sm text-slate-900">Katalog Tarif & Paket Jasa (${state.laundryCatalog.length})</h3>
-            <p class="text-[11px] text-slate-500">Unit jasa tidak menggunakan stok barang jualan maupun FEFO kedaluwarsa</p>
-          </div>
-          <button onclick="openLaundryCatalogModal()" class="px-4 py-2 rounded-xl bg-brand-500 text-white text-xs font-semibold cursor-pointer">+ Paket Jasa</button>
-        </div>
-        <div class="divide-y divide-slate-100 text-xs">
-          ${state.laundryCatalog.map(s => `
-            <div class="px-5 py-3.5 flex items-center justify-between">
-              <div>
-                <div class="font-bold text-slate-800">${esc(s.name)} <span class="text-[10px] font-mono text-slate-400">(${esc(s.code)})</span></div>
-                <div class="text-[11px] text-slate-500">Satuan: ${esc(s.unitLabel)} • Estimasi: ${s.durationHours} jam</div>
-              </div>
-              <div class="font-extrabold text-brand-600">${fmtRp(s.price)} / ${esc(s.unitLabel)}</div>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-  };
-
-  window.openLaundryCatalogModal = function() {
-    if (typeof openModal !== 'function') return;
-    openModal('Tambah Paket Jasa Laundry', `
-      <form onsubmit="saveLaundryCatalogItem(event)" class="space-y-3 text-xs">
-        <div><label class="block font-semibold mb-1">Nama Layanan</label><input id="srv-name" required placeholder="Contoh: Cuci Sepatu" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label class="block font-semibold mb-1">Satuan</label><select id="srv-unit" class="w-full px-3 py-2 rounded-xl border border-slate-200"><option value="Kg">Kg</option><option value="Pcs">Pcs</option><option value="Set">Set</option></select></div>
-          <div><label class="block font-semibold mb-1">Tarif (Rp)</label><input type="number" id="srv-price" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
-          <div><label class="block font-semibold mb-1">Durasi (Jam)</label><input type="number" id="srv-hours" min="1" value="48" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-semibold cursor-pointer">Simpan</button>
-        </div>
-      </form>
-    `);
-  };
-
-  window.saveLaundryCatalogItem = function(e) {
-    e.preventDefault();
-    ensureLaundryServiceState();
-    const genIdFn = typeof genId === 'function' ? genId : (p) => `${p}_${Date.now()}`;
-    state.laundryCatalog.push({
-      id: genIdFn('SRV'),
-      code: 'LND-' + String(state.laundryCatalog.length + 1).padStart(2, '0'),
-      name: document.getElementById('srv-name').value.trim(),
-      unitLabel: document.getElementById('srv-unit').value,
-      price: Number(document.getElementById('srv-price').value) || 0,
-      durationHours: Number(document.getElementById('srv-hours').value) || 48,
-      active: true
-    });
-    if (typeof saveState === 'function') saveState();
-    if (typeof closeModal === 'function') closeModal();
-    renderLaundryCatalog(document.getElementById('main-content'));
-    if (typeof showToast === 'function') showToast('Paket jasa laundry ditambahkan.', 'success');
-  };
-
-  // Persist laundryCatalog & laundryOrders in normalizeState
-  if (typeof window.normalizeState === 'function' && !window.__laundryFullNormPatched) {
-    const origNorm = window.normalizeState;
-    window.normalizeState = function(parsed) {
-      const res = origNorm(parsed);
-      if (res && parsed) {
-        if (parsed.activeUnit) res.activeUnit = parsed.activeUnit;
-        if (Array.isArray(parsed.laundryServices)) res.laundryServices = parsed.laundryServices;
-        if (Array.isArray(parsed.laundryCatalog)) res.laundryCatalog = parsed.laundryCatalog;
-        if (Array.isArray(parsed.laundryOrders)) res.laundryOrders = parsed.laundryOrders;
-      }
-      return res;
-    };
-    window.__laundryFullNormPatched = true;
-  }
-
-  ensureLaundryServiceState();
-})();
-</script>
-
-
-<script>
-(function() {
-  function normalizeCategoryName(name) {
-    return String(name || '').trim().replace(/\s+/g, ' ');
-  }
-
-  function ensureCategoriesState() {
-    const defaults = ['Makanan & Snack', 'Minuman', 'Kebutuhan Harian', 'Sembako', 'Perawatan Diri', 'Lainnya'];
-    if (typeof state === 'undefined' || !state) return;
-    if (!Array.isArray(state.categories) || state.categories.length === 0) {
-      state.categories = [...defaults];
-    }
-    const seen = new Set();
-    state.categories = state.categories
-      .map(normalizeCategoryName)
-      .filter(c => {
-        if (!c) return false;
-        const key = c.toLowerCase();
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-  }
-
-  function getCategoryProductCount(categoryName) {
-    const key = normalizeCategoryName(categoryName).toLowerCase();
-    return (state.products || []).filter(p => normalizeCategoryName(p.category).toLowerCase() === key).length;
-  }
-
-  function addCategory(rawName) {
-    ensureCategoriesState();
-    const name = normalizeCategoryName(rawName);
-    if (!name) {
-      if (typeof showToast === 'function') showToast('Nama kategori tidak boleh kosong.', 'warning');
-      return false;
-    }
-    const exists = state.categories.some(c => c.toLowerCase() === name.toLowerCase());
-    if (exists) {
-      if (typeof showToast === 'function') showToast(`Kategori "${name}" sudah terdaftar.`, 'warning');
-      return false;
-    }
-    state.categories.push(name);
-    if (typeof saveState === 'function') saveState();
-    if (typeof showToast === 'function') showToast(`Kategori "${name}" berhasil ditambahkan.`, 'success');
-    return true;
-  }
-
-  function refreshCategorySelectIfOpen(focusProdSelectId, selectedValue = '') {
-    if (!focusProdSelectId) return;
-    const sel = document.getElementById(focusProdSelectId);
-    if (!sel) return;
-    ensureCategoriesState();
-    const targetVal = selectedValue || sel.value;
-    sel.innerHTML = state.categories
-      .map(c => `<option value="${escapeHtml(c)}" ${c === targetVal ? 'selected' : ''}>${escapeHtml(c)}</option>`)
-      .join('');
-  }
-
-  function openCategoryManagerModal(focusProdSelectId = '') {
-    ensureCategoriesState();
-    const rowsHtml = state.categories.map((cat, idx) => {
-      const count = getCategoryProductCount(cat);
-      const isLast = state.categories.length <= 1;
-      return `
-        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70">
-          <div class="min-w-0">
-            <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(cat)}</div>
-            <div class="text-[10px] text-slate-500">${count} produk</div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openRenameCategoryModal(${idx}, '${escapeHtml(focusProdSelectId)}')"
-              class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer">
-              <i class="fa-solid fa-pen mr-1"></i>Ubah
-            </button>
-            <button type="button" onclick="deleteCategoryWithPin(${idx}, '${escapeHtml(focusProdSelectId)}')"
-              ${isLast ? 'disabled title="Minimal harus ada 1 kategori"' : ''}
-              class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 disabled:opacity-40 text-[11px] font-semibold text-red-600 cursor-pointer">
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    const html = `
-      <div class="space-y-4 text-xs">
-        <form onsubmit="handleCategoryModalAdd(event, '${escapeHtml(focusProdSelectId)}')" class="flex gap-2">
-          <input type="text" id="cat-modal-input" required placeholder="Nama kategori baru (misal: Frozen Food)"
-            class="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold whitespace-nowrap cursor-pointer">
-            <i class="fa-solid fa-plus mr-1"></i>Tambah
-          </button>
-        </form>
-        <div class="space-y-2 max-h-64 overflow-y-auto">${rowsHtml}</div>
-      </div>
-    `;
-    if (typeof openModal === 'function') openModal('Kelola Kategori Produk', html, 'max-w-md');
-    setTimeout(() => document.getElementById('cat-modal-input')?.focus(), 40);
-  }
-
-  function handleCategoryModalAdd(e, focusProdSelectId = '') {
-    e.preventDefault();
-    const input = document.getElementById('cat-modal-input');
-    const val = input ? input.value : '';
-    if (!addCategory(val)) return;
-    const added = normalizeCategoryName(val);
-    if (typeof currentView !== 'undefined' && currentView === 'products' && typeof renderProducts === 'function') {
-      renderProducts(document.getElementById('main-content'));
-    }
-    openCategoryManagerModal(focusProdSelectId);
-    refreshCategorySelectIfOpen(focusProdSelectId, added);
-  }
-
-  function openRenameCategoryModal(idx, focusProdSelectId = '') {
-    ensureCategoriesState();
-    const oldName = state.categories[idx];
-    if (!oldName) return;
-
-    const html = `
-      <form onsubmit="submitRenameCategory(event, ${idx}, '${escapeHtml(focusProdSelectId)}')" class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Nama Kategori Baru</label>
-          <input type="text" id="cat-rename-input" required value="${escapeHtml(oldName)}"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="openCategoryManagerModal('${escapeHtml(focusProdSelectId)}')" class="px-4 py-2 rounded-xl border border-slate-200 cursor-pointer">Kembali</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-semibold cursor-pointer">Simpan</button>
-        </div>
-      </form>
-    `;
-    if (typeof openModal === 'function') openModal('Ubah Nama Kategori', html, 'max-w-sm');
-  }
-
-  function submitRenameCategory(e, idx, focusProdSelectId = '') {
-    e.preventDefault();
-    const oldName = state.categories[idx];
-    const newName = normalizeCategoryName(document.getElementById('cat-rename-input').value);
-    if (!newName) return;
-
-    const duplicate = state.categories.some((c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase());
-    if (duplicate) {
-      if (typeof showToast === 'function') showToast(`Kategori "${newName}" sudah ada.`, 'warning');
-      return;
-    }
-
-    state.categories[idx] = newName;
-    (state.products || []).forEach(p => {
-      if (normalizeCategoryName(p.category).toLowerCase() === oldName.toLowerCase()) {
-        p.category = newName;
-      }
-    });
-
-    if (typeof saveState === 'function') saveState();
-    if (typeof showToast === 'function') showToast(`Kategori diubah menjadi "${newName}".`, 'success');
-    if (typeof currentView !== 'undefined' && currentView === 'products' && typeof renderProducts === 'function') {
-      renderProducts(document.getElementById('main-content'));
-    }
-    openCategoryManagerModal(focusProdSelectId);
-    refreshCategorySelectIfOpen(focusProdSelectId, newName);
-  }
-
-  function deleteCategoryWithPin(idx, focusProdSelectId = '') {
-    ensureCategoriesState();
-    if (state.categories.length <= 1) {
-      if (typeof showToast === 'function') showToast('Minimal harus ada 1 kategori.', 'warning');
-      return;
-    }
-    const target = state.categories[idx];
-    if (!target) return;
-
-    const doDelete = () => {
-      const fallback = state.categories.find((_, i) => i !== idx) || 'Lainnya';
-      (state.products || []).forEach(p => {
-        if (normalizeCategoryName(p.category).toLowerCase() === target.toLowerCase()) {
-          p.category = fallback;
-        }
-      });
-      state.categories.splice(idx, 1);
-      if (!state.categories.some(c => c.toLowerCase() === fallback.toLowerCase())) {
-        state.categories.push(fallback);
-      }
-      if (typeof saveState === 'function') saveState();
-      if (typeof showToast === 'function') showToast(`Kategori dihapus. Produk terkait dipindahkan ke "${fallback}".`, 'info');
-      if (typeof currentView !== 'undefined' && currentView === 'products' && typeof renderProducts === 'function') {
-        renderProducts(document.getElementById('main-content'));
-      }
-      refreshCategorySelectIfOpen(focusProdSelectId, fallback);
-    };
-
-    if (typeof requestPinAuthorization === 'function') {
-      requestPinAuthorization(`Hapus Kategori "${target}"`, doDelete);
-    } else {
-      doDelete();
-    }
-  }
-
-  // Persist categories in normalizeState
-  if (typeof window.normalizeState === 'function' && !window.__categoriesNormPatched) {
-    const origNorm = window.normalizeState;
-    window.normalizeState = function(parsed) {
-      const res = origNorm(parsed);
-      if (res && parsed && Array.isArray(parsed.categories)) {
-        res.categories = parsed.categories.map(normalizeCategoryName).filter(Boolean);
-      }
-      return res;
-    };
-    window.__categoriesNormPatched = true;
-  }
-
-  Object.assign(window, {
-    normalizeCategoryName,
-    ensureCategoriesState,
-    getCategoryProductCount,
-    addCategory,
-    refreshCategorySelectIfOpen,
-    openCategoryManagerModal,
-    handleCategoryModalAdd,
-    openRenameCategoryModal,
-    submitRenameCategory,
-    deleteCategoryWithPin
-  });
-
-  ensureCategoriesState();
-})();
-</script>
-
 </body>
 </html>
