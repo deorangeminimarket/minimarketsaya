@@ -9288,6 +9288,338 @@ function initDeliBarcodeScanner() {
   const obs = new MutationObserver(() => applyEmbossAuto());
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+// === MODUL CETAK POSISI STOK ===
+    let stockPosCategoryFilter = 'all';
+    let stockPosStatusFilter = 'all'; // 'all' | 'low' | 'out' | 'ok' | 'expiring'
+    let stockPosSearchQuery = '';
+    let stockPosIncludeCost = true;
+    let stockPosFormat = 'a4'; // 'a4' | '58mm' | '80mm'
+
+    function getStockPositionRows() {
+      const q = (stockPosSearchQuery || '').trim().toLowerCase();
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+
+      return (state.products || [])
+        .map(p => {
+          const stock = Number(p.stock) || 0;
+          const minStock = Number(p.minStock ?? state.settings.lowStockThreshold ?? 5);
+          const costPrice = Number(p.costPrice) || 0;
+          const sellPrice = Number(p.sellPrice) || 0;
+          const costValue = stock * costPrice;
+          const sellValue = stock * sellPrice;
+
+          let status = 'ok';
+          let statusLabel = 'Aman';
+          if (stock <= 0) {
+            status = 'out';
+            statusLabel = 'Habis';
+          } else if (stock <= minStock) {
+            status = 'low';
+            statusLabel = 'Menipis';
+          }
+
+          let expDays = null;
+          let expLabel = '-';
+          let isExpiring = false;
+          if (p.expiryDate) {
+            const exp = new Date(p.expiryDate + 'T00:00:00');
+            expDays = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+            if (expDays < 0) {
+              expLabel = `Expired (${Math.abs(expDays)}h)`;
+              isExpiring = true;
+            } else if (expDays <= 30) {
+              expLabel = `${expDays}h lagi`;
+              isExpiring = true;
+            } else {
+              expLabel = p.expiryDate;
+            }
+          }
+
+          return {
+            id: p.id,
+            sku: p.sku || '-',
+            name: p.name || '-',
+            category: p.category || 'Lainnya',
+            unit: p.baseUnit || 'Pcs',
+            stock,
+            minStock,
+            costPrice,
+            sellPrice,
+            costValue,
+            sellValue,
+            expiryDate: p.expiryDate || '',
+            expLabel,
+            isExpiring,
+            status,
+            statusLabel
+          };
+        })
+        .filter(row => {
+          if (stockPosCategoryFilter !== 'all' && row.category !== stockPosCategoryFilter) return false;
+          if (stockPosStatusFilter === 'low' && row.status !== 'low') return false;
+          if (stockPosStatusFilter === 'out' && row.status !== 'out') return false;
+          if (stockPosStatusFilter === 'ok' && row.status !== 'ok') return false;
+          if (stockPosStatusFilter === 'expiring' && !row.isExpiring) return false;
+          if (q && !`${row.sku} ${row.name} ${row.category}`.toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+    }
+
+    function openStockPositionModal(defaultFormat = 'a4') {
+      stockPosFormat = defaultFormat;
+      const rows = getStockPositionRows();
+      const totalQty = rows.reduce((s, r) => s + r.stock, 0);
+      const totalCostVal = rows.reduce((s, r) => s + r.costValue, 0);
+      const totalSellVal = rows.reduce((s, r) => s + r.sellValue, 0);
+
+      const html = `
+        <div class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-brand-50 border border-brand-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-brand-800">Ringkasan Posisi Stok (${rows.length} SKU)</div>
+              <div class="text-[11px] text-brand-700">
+                Total Unit: <strong>${totalQty.toLocaleString('id-ID')}</strong> •
+                Nilai Jual: <strong>${rp(totalSellVal)}</strong>
+                ${currentUser && currentUser.role !== 'Kasir' ? ` • Nilai HPP: <strong>${rp(totalCostVal)}</strong>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block font-semibold mb-1">Cari SKU / Nama</label>
+              <input id="sp-search" type="text" value="${escapeHtml(stockPosSearchQuery)}"
+                oninput="stockPosSearchQuery=this.value; refreshStockPositionPreview();"
+                placeholder="Ketik SKU atau nama..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Kategori</label>
+              <select id="sp-cat" onchange="stockPosCategoryFilter=this.value; refreshStockPositionPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                <option value="all">Semua Kategori</option>
+                ${(state.categories || []).map(c => `<option value="${escapeHtml(c)}" ${stockPosCategoryFilter === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Status Stok</label>
+              <select id="sp-status" onchange="stockPosStatusFilter=this.value; refreshStockPositionPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                <option value="all" ${stockPosStatusFilter === 'all' ? 'selected' : ''}>Semua Status</option>
+                <option value="low" ${stockPosStatusFilter === 'low' ? 'selected' : ''}>Stok Menipis</option>
+                <option value="out" ${stockPosStatusFilter === 'out' ? 'selected' : ''}>Stok Habis</option>
+                <option value="ok" ${stockPosStatusFilter === 'ok' ? 'selected' : ''}>Stok Aman</option>
+                <option value="expiring" ${stockPosStatusFilter === 'expiring' ? 'selected' : ''}>Expired / ≤30 Hari</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-slate-600">Format Cetak:</span>
+              <select id="sp-format" onchange="stockPosFormat=this.value;" class="px-2.5 py-1.5 rounded-lg border border-slate-200 font-semibold">
+                <option value="a4" ${stockPosFormat === 'a4' ? 'selected' : ''}>Kertas A4 / Laporan</option>
+                <option value="80mm" ${stockPosFormat === '80mm' ? 'selected' : ''}>Thermal 80mm</option>
+                <option value="58mm" ${stockPosFormat === '58mm' ? 'selected' : ''}>Thermal 58mm</option>
+              </select>
+            </div>
+            ${currentUser && currentUser.role !== 'Kasir' ? `
+              <label class="flex items-center gap-1.5 text-slate-700 cursor-pointer">
+                <input id="sp-inc-cost" type="checkbox" ${stockPosIncludeCost ? 'checked' : ''} onchange="stockPosIncludeCost=this.checked; refreshStockPositionPreview();" class="rounded" />
+                <span>Tampilkan HPP & Nilai HPP</span>
+              </label>
+            ` : ''}
+          </div>
+
+          <div id="sp-preview-box" class="border border-slate-200 rounded-xl overflow-hidden max-h-64 overflow-y-auto"></div>
+
+          <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="exportStockPositionCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
+              <i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV
+            </button>
+            <button type="button" onclick="printStockPosition(document.getElementById('sp-format')?.value || stockPosFormat)" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold cursor-pointer">
+              <i class="fa-solid fa-print mr-1"></i>Cetak Posisi Stok
+            </button>
+          </div>
+        </div>
+      `;
+      openModal('Cetak Posisi Stok', html, 'max-w-3xl');
+      refreshStockPositionPreview();
+    }
+
+    function refreshStockPositionPreview() {
+      const box = document.getElementById('sp-preview-box');
+      if (!box) return;
+      const rows = getStockPositionRows();
+      const showCost = Boolean(currentUser && currentUser.role !== 'Kasir' && stockPosIncludeCost);
+
+      if (rows.length === 0) {
+        box.innerHTML = `<div class="p-8 text-center text-slate-400">Tidak ada produk sesuai filter.</div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <table class="w-full text-left text-[11px]">
+          <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0">
+            <tr>
+              <th class="px-3 py-2">SKU</th>
+              <th class="px-3 py-2">Produk</th>
+              <th class="px-3 py-2 text-center">Stok</th>
+              <th class="px-3 py-2 text-right">Harga Jual</th>
+              ${showCost ? `<th class="px-3 py-2 text-right">Nilai HPP</th>` : ''}
+              <th class="px-3 py-2 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${rows.slice(0, 100).map(r => `
+              <tr>
+                <td class="px-3 py-1.5 font-mono text-slate-500">${escapeHtml(r.sku)}</td>
+                <td class="px-3 py-1.5 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
+                <td class="px-3 py-1.5 text-center font-bold">${r.stock} ${escapeHtml(r.unit)}</td>
+                <td class="px-3 py-1.5 text-right">${rp(r.sellPrice)}</td>
+                ${showCost ? `<td class="px-3 py-1.5 text-right text-slate-600">${rp(r.costValue)}</td>` : ''}
+                <td class="px-3 py-1.5 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${r.status === 'out' ? 'bg-red-100 text-red-700' : r.status === 'low' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${r.statusLabel}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function printStockPosition(format = 'a4') {
+      const rows = getStockPositionRows();
+      if (rows.length === 0) {
+        showToast('Tidak ada data posisi stok untuk dicetak.', 'warning');
+        return;
+      }
+
+      const showCost = Boolean(currentUser && currentUser.role !== 'Kasir' && stockPosIncludeCost);
+      const totalQty = rows.reduce((s, r) => s + r.stock, 0);
+      const totalCostVal = rows.reduce((s, r) => s + r.costValue, 0);
+      const totalSellVal = rows.reduce((s, r) => s + r.sellValue, 0);
+      const filterDesc = `Kategori: ${stockPosCategoryFilter === 'all' ? 'Semua' : stockPosCategoryFilter} • Status: ${stockPosStatusFilter}`;
+
+      if (format === '58mm' || format === '80mm') {
+        const area = document.getElementById('print-receipt-area');
+        const widthMm = format === '80mm' ? '80mm' : '58mm';
+        const innerWidthMm = widthMm === '58mm' ? '54mm' : '74mm';
+        applyPrintPageSize(widthMm, innerWidthMm);
+        area.innerHTML = `
+          <div style="text-align:center; margin-bottom:6px;">
+            <div style="font-size:13px; font-weight:bold;">${escapeHtml(state.settings.storeName)}</div>
+            <div style="font-size:10px; font-weight:bold;">POSISI STOK (${escapeHtml(format.toUpperCase())})</div>
+            <div style="font-size:9px;">${formatDateTime(new Date().toISOString())}</div>
+          </div>
+          <div style="border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; font-size:9px;">
+            ${rows.map(r => `
+              <div style="margin-bottom:3px;">
+                <div style="font-weight:bold;">${escapeHtml(r.name)}</div>
+                <div style="display:flex; justify-content:space-between;">
+                  <span>${r.stock} ${escapeHtml(r.unit)} (${escapeHtml(r.statusLabel)})</span>
+                  <span>${rp(r.sellPrice)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div style="padding-top:4px; font-size:9.5px;">
+            <div>Total SKU: <strong>${rows.length}</strong></div>
+            <div>Total Unit: <strong>${totalQty.toLocaleString('id-ID')}</strong></div>
+            <div>Nilai Jual: <strong>${rp(totalSellVal)}</strong></div>
+            ${showCost ? `<div>Nilai HPP: <strong>${rp(totalCostVal)}</strong></div>` : ''}
+          </div>
+        `;
+        triggerReceiptPrint();
+        return;
+      }
+
+      const area = document.getElementById('print-report-area');
+      area.innerHTML = `
+        <div style="margin-bottom:14px; border-bottom:2px solid #0f172a; padding-bottom:8px; display:flex; justify-content:space-between; align-items:flex-end;">
+          <div>
+            <div style="font-size:17px; font-weight:800;">${escapeHtml(state.settings.storeName)} — Laporan Posisi Stok</div>
+            <div style="font-size:11px; color:#475569;">${escapeHtml(state.settings.storeAddress)}</div>
+            <div style="font-size:10px; color:#64748b; margin-top:2px;">${escapeHtml(filterDesc)}</div>
+          </div>
+          <div style="text-align:right; font-size:10px; color:#475569;">
+            <div>Dicetak: ${formatDateTime(new Date().toISOString())}</div>
+            <div>Oleh: ${escapeHtml(currentUser?.name || '-')}</div>
+          </div>
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:10px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">SKU</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Nama Produk</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Kategori</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Stok</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Min.</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Harga Jual</th>
+              ${showCost ? `<th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">HPP</th><th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Nilai HPP</th>` : ''}
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Nilai Jual</th>
+              <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:5px; font-family:monospace;">${escapeHtml(r.sku)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; font-weight:600;">${escapeHtml(r.name)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.category)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; font-weight:700;">${r.stock} ${escapeHtml(r.unit)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${r.minStock}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(r.sellPrice)}</td>
+                ${showCost ? `<td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(r.costPrice)}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(r.costValue)}</td>` : ''}
+                <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(r.sellValue)}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; font-weight:700;">${escapeHtml(r.statusLabel)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr style="background:#f8fafc; font-weight:800;">
+              <td colspan="3" style="border:1px solid #cbd5e1; padding:6px;">TOTAL (${rows.length} SKU)</td>
+              <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${totalQty.toLocaleString('id-ID')}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;"></td>
+              <td style="border:1px solid #cbd5e1; padding:6px;"></td>
+              ${showCost ? `<td style="border:1px solid #cbd5e1; padding:6px;"></td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(totalCostVal)}</td>` : ''}
+              <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(totalSellVal)}</td>
+              <td style="border:1px solid #cbd5e1; padding:6px;"></td>
+            </tr>
+          </tfoot>
+        </table>
+      `;
+      document.body.classList.add('printing-report');
+      setTimeout(() => {
+        window.print();
+        document.body.classList.remove('printing-report');
+      }, 200);
+    }
+
+    function exportStockPositionCSV() {
+      const rows = getStockPositionRows();
+      if (rows.length === 0) {
+        showToast('Tidak ada data posisi stok untuk diekspor.', 'warning');
+        return;
+      }
+      const showCost = Boolean(currentUser && currentUser.role !== 'Kasir' && stockPosIncludeCost);
+      const header = showCost
+        ? ['SKU', 'Nama Produk', 'Kategori', 'Stok', 'Satuan', 'Batas Min', 'HPP', 'Harga Jual', 'Nilai HPP', 'Nilai Jual', 'Expired', 'Status']
+        : ['SKU', 'Nama Produk', 'Kategori', 'Stok', 'Satuan', 'Batas Min', 'Harga Jual', 'Nilai Jual', 'Expired', 'Status'];
+      const csvRows = rows.map(r => showCost
+        ? [r.sku, r.name, r.category, r.stock, r.unit, r.minStock, r.costPrice, r.sellPrice, r.costValue, r.sellValue, r.expiryDate, r.statusLabel]
+        : [r.sku, r.name, r.category, r.stock, r.unit, r.minStock, r.sellPrice, r.sellValue, r.expiryDate, r.statusLabel]
+      );
+      const csv = [header, ...csvRows]
+        .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `posisi_stok_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV Posisi Stok berhasil diunduh.', 'success');
+    }
 </script>
 
 </body>
