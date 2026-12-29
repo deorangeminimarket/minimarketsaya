@@ -6467,6 +6467,7 @@ let reportStockCardPage = 1;
 
     function handleInvSearch(val) {
       invSearchQuery = val;
+      reportInventoryPage = 1;
       const pos = document.getElementById('inv-search-input')?.selectionStart || val.length;
       renderReports(document.getElementById('main-content'));
       const inp = document.getElementById('inv-search-input');
@@ -7032,11 +7033,11 @@ function renderReports(el) {
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-2.5"></i>
                 <input id="inv-search-input" type="text" value="${escapeHtml(invSearchQuery)}" oninput="handleInvSearch(this.value)" placeholder="Cari nama / SKU produk..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs" />
               </div>
-              <select onchange="invCategoryFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              <select onchange="invCategoryFilter=this.value; reportInventoryPage=1; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                 <option value="all">Semua Kategori</option>
                 ${state.categories.map(c => `<option value="${escapeHtml(c)}" ${invCategoryFilter === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
               </select>
-              <select onchange="invStatusFilter=this.value; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
+              <select onchange="invStatusFilter=this.value; reportInventoryPage=1; renderReports(document.getElementById('main-content'));" class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                 <option value="all" ${invStatusFilter === 'all' ? 'selected' : ''}>Semua Status Stok</option>
                 <option value="low" ${invStatusFilter === 'low' ? 'selected' : ''}>Stok Menipis</option>
                 <option value="out" ${invStatusFilter === 'out' ? 'selected' : ''}>Stok Habis</option>
