@@ -232,9 +232,456 @@
         display: none !important;
       }
     }
+  
+/* === EMBOSS EFFECT (LIGHT & DARK SAFE) === */
+.emboss-surface {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    0 2px 6px rgba(15, 23, 42, 0.07),
+    0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.emboss-panel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.1),
+    0 10px 24px -6px rgba(15, 23, 42, 0.14),
+    0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.emboss-inset {
+  box-shadow:
+    inset 0 2px 4px rgba(15, 23, 42, 0.12),
+    inset 0 1px 1px rgba(15, 23, 42, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.emboss-btn {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(124, 45, 18, 0.35),
+    0 4px 10px -2px rgba(249, 115, 22, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.emboss-btn:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(124, 45, 18, 0.42),
+    0 6px 14px -2px rgba(249, 115, 22, 0.45);
+}
+
+.emboss-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 5px rgba(15, 23, 42, 0.28),
+    0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.emboss-text {
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8),
+    0 -1px 0 rgba(15, 23, 42, 0.08);
+}
+
+html.dark .emboss-surface {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(2, 6, 23, 0.75),
+    0 4px 12px rgba(2, 6, 23, 0.35);
+}
+
+html.dark .emboss-panel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(2, 6, 23, 0.85),
+    0 16px 32px -8px rgba(2, 6, 23, 0.65);
+}
+
+html.dark .emboss-inset,
+html.dark input,
+html.dark select,
+html.dark textarea {
+  box-shadow:
+    inset 0 2px 5px rgba(2, 6, 23, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+html.dark .emboss-text {
+  text-shadow:
+    0 1px 0 rgba(2, 6, 23, 0.9),
+    0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+@media print {
+  .emboss-surface,
+  .emboss-panel,
+  .emboss-inset,
+  .emboss-btn,
+  .emboss-text {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+}
+
+
+/* === FEATURE LABEL EMBOSS BOX === */
+.feature-emboss {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.625rem;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.12),
+    0 2px 4px rgba(15, 23, 42, 0.08),
+    0 1px 1px rgba(15, 23, 42, 0.06);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.feature-emboss-accent {
+  background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+  border-color: rgba(249, 115, 22, 0.35);
+  color: #9a3412;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(194, 65, 12, 0.2),
+    0 2px 5px rgba(249, 115, 22, 0.16);
+}
+
+html.dark .feature-emboss {
+  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(2, 6, 23, 0.85),
+    0 3px 8px rgba(2, 6, 23, 0.45);
+  text-shadow: 0 1px 0 rgba(2, 6, 23, 0.9);
+}
+
+html.dark .feature-emboss-accent {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.28) 0%, rgba(154, 52, 18, 0.22) 100%);
+  border-color: rgba(251, 146, 60, 0.45);
+  color: #fed7aa;
+}
+
+@media print {
+  .feature-emboss,
+  .feature-emboss-accent {
+    background: none !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+}
+
+
+/* === RETRO SMOOTH THEME (LIGHT & DARK SAFE) === */
+html.retro body {
+  background-color: #efe7da !important;
+  color: #2b2623 !important;
+}
+html.retro ::-webkit-scrollbar-track {
+  background: #e5dccb;
+}
+html.retro ::-webkit-scrollbar-thumb {
+  background: #b8a892;
+  border-radius: 6px;
+}
+html.retro ::-webkit-scrollbar-thumb:hover {
+  background: #9a8870;
+}
+html.retro #app-shell {
+  background-color: #efe7da !important;
+}
+html.retro #auth-screen {
+  background: linear-gradient(135deg, #f4ece0 0%, #e7dccb 55%, #dfd2be 100%) !important;
+}
+html.retro .bg-white {
+  background-color: #fbf7f0 !important;
+}
+html.retro .bg-slate-50,
+html.retro .bg-slate-50\/60,
+html.retro .bg-slate-50\/70 {
+  background-color: #f3ece0 !important;
+}
+html.retro .bg-slate-100,
+html.retro .bg-slate-200,
+html.retro .bg-slate-200\/70 {
+  background-color: #e6dccb !important;
+}
+html.retro .border-slate-100,
+html.retro .border-slate-200,
+html.retro .border-slate-300,
+html.retro .border-brand-100 {
+  border-color: #d6c8b2 !important;
+}
+html.retro .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #dfd4c2 !important;
+}
+html.retro .text-slate-900,
+html.retro .text-slate-800 {
+  color: #2b2623 !important;
+}
+html.retro .text-slate-700,
+html.retro .text-slate-600 {
+  color: #574e46 !important;
+}
+html.retro .text-slate-500,
+html.retro .text-slate-400 {
+  color: #7c7166 !important;
+}
+html.retro input,
+html.retro select,
+html.retro textarea {
+  background-color: #fffdf9 !important;
+  color: #2b2623 !important;
+  border-color: #cbbba3 !important;
+}
+html.retro .hover\:bg-slate-50:hover,
+html.retro .hover\:bg-slate-100:hover,
+html.retro .hover\:bg-slate-200:hover {
+  background-color: #e9dfd0 !important;
+}
+html.retro .bg-brand-50 {
+  background-color: rgba(217, 119, 6, 0.12) !important;
+}
+html.retro .border-brand-200,
+html.retro .border-brand-200\/80 {
+  border-color: rgba(217, 119, 6, 0.35) !important;
+}
+html.retro .text-brand-700 {
+  color: #9a3412 !important;
+}
+html.retro .text-brand-600 {
+  color: #c2410c !important;
+}
+html.retro .bg-brand-500 {
+  background-color: #d97706 !important;
+}
+html.retro .hover\:bg-brand-600:hover {
+  background-color: #b45309 !important;
+}
+html.retro .from-brand-500.to-brand-600 {
+  background-image: linear-gradient(to right, #d97706, #b45309) !important;
+}
+html.retro .bg-emerald-50 {
+  background-color: rgba(90, 138, 114, 0.15) !important;
+}
+html.retro .text-emerald-600,
+html.retro .text-emerald-700 {
+  color: #3f6f58 !important;
+}
+html.retro .bg-amber-50 {
+  background-color: rgba(196, 136, 58, 0.16) !important;
+}
+html.retro .text-amber-600,
+html.retro .text-amber-700 {
+  color: #9a5b13 !important;
+}
+html.retro .bg-red-50 {
+  background-color: rgba(185, 92, 78, 0.14) !important;
+}
+html.retro .text-red-600,
+html.retro .text-red-700 {
+  color: #9b3d31 !important;
+}
+html.retro .bg-blue-50 {
+  background-color: rgba(78, 118, 148, 0.15) !important;
+}
+html.retro .text-blue-600,
+html.retro .text-blue-700 {
+  color: #365c78 !important;
+}
+
+/* Smooth Retro Film Grain & Vignette */
+html.retro #app-shell::before,
+html.retro #auth-screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.045;
+  background-image: radial-gradient(rgba(43, 38, 35, 0.55) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+}
+html.retro #app-shell::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: inset 0 0 90px rgba(92, 68, 42, 0.12);
+}
+
+/* Retro Smooth Surface & Emboss */
+html.retro .emboss-surface,
+html.retro #sidebar,
+html.retro header {
+  border-color: #d6c8b2 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 245, 0.85),
+    0 2px 8px rgba(92, 68, 42, 0.07) !important;
+}
+html.retro .emboss-panel,
+html.retro #modal-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 245, 0.9),
+    0 12px 28px -8px rgba(92, 68, 42, 0.18) !important;
+}
+html.retro .feature-emboss {
+  background: linear-gradient(180deg, #fffdf9 0%, #ede3d3 100%) !important;
+  border-color: rgba(154, 128, 96, 0.38) !important;
+  color: #4a3f35 !important;
+}
+html.retro .feature-emboss-accent {
+  background: linear-gradient(180deg, #fdf3e3 0%, #f5dfc0 100%) !important;
+  border-color: rgba(180, 110, 35, 0.38) !important;
+  color: #8c3b0e !important;
+}
+
+/* Retro Smooth + Dark Mode */
+html.retro.dark body {
+  background-color: #1c1917 !important;
+  color: #f3ece2 !important;
+}
+html.retro.dark #app-shell {
+  background-color: #1c1917 !important;
+}
+html.retro.dark #auth-screen {
+  background: linear-gradient(135deg, #1c1917 0%, #292421 55%, #1c1917 100%) !important;
+}
+html.retro.dark .bg-white {
+  background-color: #292421 !important;
+}
+html.retro.dark .bg-slate-50,
+html.retro.dark .bg-slate-50\/60,
+html.retro.dark .bg-slate-50\/70 {
+  background-color: #1f1b18 !important;
+}
+html.retro.dark .bg-slate-100,
+html.retro.dark .bg-slate-200,
+html.retro.dark .bg-slate-200\/70 {
+  background-color: #38312c !important;
+}
+html.retro.dark .border-slate-100,
+html.retro.dark .border-slate-200,
+html.retro.dark .border-slate-300,
+html.retro.dark .border-brand-100 {
+  border-color: #463d37 !important;
+}
+html.retro.dark .text-slate-900,
+html.retro.dark .text-slate-800 {
+  color: #f7f1e7 !important;
+}
+html.retro.dark .text-slate-700,
+html.retro.dark .text-slate-600 {
+  color: #d6c9b8 !important;
+}
+html.retro.dark .text-slate-500,
+html.retro.dark .text-slate-400 {
+  color: #a79988 !important;
+}
+html.retro.dark input,
+html.retro.dark select,
+html.retro.dark textarea {
+  background-color: #1c1917 !important;
+  color: #f7f1e7 !important;
+  border-color: #574c44 !important;
+}
+html.retro.dark #app-shell::after {
+  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.35);
+}
+
+@media print {
+  html.retro #app-shell::before,
+  html.retro #app-shell::after,
+  html.retro #auth-screen::before {
+    display: none !important;
+  }
+}
+
+  
+/* === WHATSAPP CHAT WALLPAPER BACKGROUND EFFECT === */
+:root {
+  --wa-bg-light: #efeae2;
+  --wa-bg-dark: #0b141a;
+  --wa-bg-retro-light: #eae1d3;
+  --wa-bg-retro-dark: #161412;
+  --wa-pattern-opacity-light: 0.22;
+  --wa-pattern-opacity-dark: 0.14;
+}
+
+.wa-wallpaper-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-color: var(--wa-bg-light);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%2354656f' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.55'%3E%3Cpath d='M28 32c6-8 18-8 24 0-6 8-18 8-24 0z'/%3E%3Ccircle cx='96' cy='38' r='10'/%3E%3Cpath d='M154 26l14 8-14 10z'/%3E%3Crect x='24' y='92' width='22' height='16' rx='4'/%3E%3Cpath d='M84 104c8-12 24-12 32 0'/%3E%3Ccircle cx='164' cy='102' r='6'/%3E%3Cpath d='M156 112h16'/%3E%3Cpath d='M32 162l12-12 12 12-12 12z'/%3E%3Ccircle cx='104' cy='166' r='12' stroke-dasharray='4 4'/%3E%3Cpath d='M152 158h24v16h-24z'/%3E%3Cpath d='M196 68a10 10 0 0 1-10 10'/%3E%3Cpath d='M14 136a10 10 0 0 0 10 10'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  background-repeat: repeat;
+  opacity: var(--wa-pattern-opacity-light);
+  transition: opacity 0.25s ease, background-color 0.25s ease;
+}
+
+#app-shell,
+#auth-screen {
+  position: relative;
+}
+
+#app-shell > *,
+#auth-screen > * {
+  position: relative;
+  z-index: 6;
+}
+
+html:not(.wa-bg) .wa-wallpaper-layer {
+  display: none !important;
+}
+
+html.wa-bg #app-shell,
+html.wa-bg #auth-screen {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html.wa-bg.dark .wa-wallpaper-layer {
+  background-color: var(--wa-bg-dark);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%238696a0' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.6'%3E%3Cpath d='M28 32c6-8 18-8 24 0-6 8-18 8-24 0z'/%3E%3Ccircle cx='96' cy='38' r='10'/%3E%3Cpath d='M154 26l14 8-14 10z'/%3E%3Crect x='24' y='92' width='22' height='16' rx='4'/%3E%3Cpath d='M84 104c8-12 24-12 32 0'/%3E%3Ccircle cx='164' cy='102' r='6'/%3E%3Cpath d='M156 112h16'/%3E%3Cpath d='M32 162l12-12 12 12-12 12z'/%3E%3Ccircle cx='104' cy='166' r='12' stroke-dasharray='4 4'/%3E%3Cpath d='M152 158h24v16h-24z'/%3E%3Cpath d='M196 68a10 10 0 0 1-10 10'/%3E%3Cpath d='M14 136a10 10 0 0 0 10 10'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: var(--wa-pattern-opacity-dark);
+}
+
+html.wa-bg.retro .wa-wallpaper-layer {
+  background-color: var(--wa-bg-retro-light);
+  opacity: 0.24;
+}
+
+html.wa-bg.retro.dark .wa-wallpaper-layer {
+  background-color: var(--wa-bg-retro-dark);
+  opacity: 0.16;
+}
+
+/* Sedikit transparansi halus agar motif WhatsApp tetap terlihat di area luar panel */
+html.wa-bg #main-content {
+  background: transparent;
+}
+
+@media print {
+  .wa-wallpaper-layer {
+    display: none !important;
+  }
+}
+
   </style>
 </head>
 <body class="antialiased bg-slate-200 text-slate-900">
+  <div id="wa-wallpaper-bg" class="wa-wallpaper-layer" aria-hidden="true"></div>
 
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
 
@@ -251,6 +698,12 @@
   </div>
 
   <div id="auth-screen" class="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 p-4 no-print">
+    <button onclick="toggleWhatsAppBg()" title="Ganti Efek Background WhatsApp" class="fixed top-4 right-28 w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-sm text-emerald-700 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer z-30">
+      <i id="wa-bg-icon-auth" class="fa-brands fa-whatsapp text-base"></i>
+    </button>
+    <button onclick="toggleRetro()" title="Ganti Efek Retro Smooth" class="fixed top-4 right-16 w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-sm text-amber-700 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer z-30">
+      <i id="retro-toggle-icon-auth" class="fa-solid fa-film text-sm"></i>
+    </button>
     <button onclick="toggleTheme()" title="Ganti Tema (Dark/Light)" class="fixed top-4 right-4 w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-sm text-slate-600 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer z-30">
       <i id="theme-toggle-icon-auth" class="fa-solid fa-moon text-sm"></i>
     </button>
@@ -387,6 +840,12 @@
             <i class="fa-regular fa-clock text-brand-500"></i>
             <span>--:--:--</span>
           </div>
+          <button onclick="toggleWhatsAppBg()" id="wa-bg-toggle-btn" aria-pressed="true" title="Efek Background WhatsApp (Aktif/Nonaktif)" class="w-9 h-9 rounded-xl border border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition cursor-pointer">
+            <i id="wa-bg-toggle-icon" class="fa-brands fa-whatsapp text-sm"></i>
+          </button>
+          <button onclick="toggleRetro()" id="retro-toggle-btn" aria-pressed="true" title="Efek Retro Smooth (Aktif/Nonaktif)" class="w-9 h-9 rounded-xl border border-amber-300/70 bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center transition cursor-pointer">
+            <i id="retro-toggle-icon" class="fa-solid fa-film text-sm"></i>
+          </button>
           <button onclick="toggleTheme()" id="theme-toggle-btn" title="Ganti Tema (Dark/Light)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer">
             <i id="theme-toggle-icon" class="fa-solid fa-moon text-sm"></i>
           </button>
@@ -407,6 +866,47 @@
   <script>
     const STORAGE_KEY = 'deorange_minimarket_pos_v1';
     const THEME_KEY = 'deorange_theme_mode';
+    const RETRO_KEY = 'deorange_retro_smooth';
+
+    const WA_BG_KEY = 'deorange_wa_bg';
+
+    function applyWhatsAppBg(enabled) {
+      const html = document.documentElement;
+      const btn = document.getElementById('wa-bg-toggle-btn');
+      const iconMain = document.getElementById('wa-bg-toggle-icon');
+      const iconAuth = document.getElementById('wa-bg-icon-auth');
+
+      if (enabled) {
+        html.classList.add('wa-bg');
+        if (btn) {
+          btn.setAttribute('aria-pressed', 'true');
+          btn.className = 'w-9 h-9 rounded-xl border border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition cursor-pointer';
+        }
+        if (iconMain) iconMain.className = 'fa-brands fa-whatsapp text-sm';
+        if (iconAuth) iconAuth.className = 'fa-brands fa-whatsapp text-base text-emerald-700';
+      } else {
+        html.classList.remove('wa-bg');
+        if (btn) {
+          btn.setAttribute('aria-pressed', 'false');
+          btn.className = 'w-9 h-9 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition cursor-pointer';
+        }
+        if (iconMain) iconMain.className = 'fa-brands fa-whatsapp text-sm opacity-55';
+        if (iconAuth) iconAuth.className = 'fa-brands fa-whatsapp text-base opacity-55';
+      }
+      localStorage.setItem(WA_BG_KEY, enabled ? '1' : '0');
+    }
+
+    function toggleWhatsAppBg() {
+      const enabled = !document.documentElement.classList.contains('wa-bg');
+      applyWhatsAppBg(enabled);
+      showToast(enabled ? 'Efek background WhatsApp diaktifkan.' : 'Efek background WhatsApp dimatikan.', 'info');
+    }
+
+    function initWhatsAppBg() {
+      const saved = localStorage.getItem(WA_BG_KEY);
+      applyWhatsAppBg(saved === null ? true : saved === '1');
+    }
+
     const SIDEBAR_HIDDEN_KEY = 'deorange_sidebar_hidden';
     const DEFAULT_LOGO_SRC = 'logo.jpg';
 
@@ -481,6 +981,47 @@
     function toggleTheme() {
       const isDark = document.documentElement.classList.contains('dark');
       applyTheme(isDark ? 'light' : 'dark');
+    }
+
+    function applyRetro(enabled) {
+      const html = document.documentElement;
+      const btnMain = document.getElementById('retro-toggle-btn');
+      const iconMain = document.getElementById('retro-toggle-icon');
+      const iconAuth = document.getElementById('retro-toggle-icon-auth');
+
+      if (enabled) {
+        html.classList.add('retro');
+        if (btnMain) {
+          btnMain.setAttribute('aria-pressed', 'true');
+          btnMain.className = 'w-9 h-9 rounded-xl border border-amber-400 bg-amber-100 hover:bg-amber-200 text-amber-800 flex items-center justify-center transition cursor-pointer';
+        }
+        if (iconMain) iconMain.className = 'fa-solid fa-film text-sm';
+        if (iconAuth) iconAuth.className = 'fa-solid fa-film text-sm text-amber-700';
+      } else {
+        html.classList.remove('retro');
+        if (btnMain) {
+          btnMain.setAttribute('aria-pressed', 'false');
+          btnMain.className = 'w-9 h-9 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer';
+        }
+        if (iconMain) iconMain.className = 'fa-solid fa-film text-sm opacity-55';
+        if (iconAuth) iconAuth.className = 'fa-solid fa-film text-sm opacity-55';
+      }
+      localStorage.setItem(RETRO_KEY, enabled ? '1' : '0');
+    }
+
+    function toggleRetro() {
+      const isRetro = document.documentElement.classList.contains('retro');
+      applyRetro(!isRetro);
+      showToast(!isRetro ? 'Efek Retro Smooth diaktifkan.' : 'Efek Retro Smooth dimatikan.', 'info');
+    }
+
+    function initRetro() {
+      const saved = localStorage.getItem(RETRO_KEY);
+      if (saved === null) {
+        applyRetro(true);
+      } else {
+        applyRetro(saved === '1');
+      }
     }
 
     function initTheme() {
@@ -813,6 +1354,8 @@ let reportStockCardPage = 1;
 
     async function initStorageAndAuth() {
       initTheme();
+      initRetro();
+      initWhatsAppBg();
 
       const legacyState = loadState();
       const hasLegacyData = Boolean(localStorage.getItem(STORAGE_KEY));
@@ -8720,5 +9263,32 @@ function initDeliBarcodeScanner() {
 
     initStorageAndAuth();
   </script>
+
+<script>
+(function() {
+  function applyEmbossAuto() {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) sidebar.classList.add('emboss-surface');
+    const header = document.querySelector('header');
+    if (header) header.classList.add('emboss-surface');
+    const modalCard = document.getElementById('modal-card');
+    if (modalCard) modalCard.classList.add('emboss-panel');
+    document.querySelectorAll('#auth-screen .max-w-md, #auth-screen .rounded-2xl, #auth-screen .rounded-3xl').forEach(el => el.classList.add('emboss-panel'));
+    document.querySelectorAll('.rounded-2xl, .rounded-3xl').forEach(el => {
+      if (!el.closest('#receipt-area') && !el.classList.contains('emboss-panel')) {
+        el.classList.add('emboss-surface');
+      }
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyEmbossAuto);
+  } else {
+    applyEmbossAuto();
+  }
+  const obs = new MutationObserver(() => applyEmbossAuto());
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
 </body>
 </html>
