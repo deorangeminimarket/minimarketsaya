@@ -546,7 +546,7 @@
     let posProductPage = 1;
     const POS_MAX_ITEMS_PER_PAGE = 12;
     let productsTablePage = 1;
-    const PRODUCTS_MAX_ITEMS_PER_PAGE = 7;
+    const PRODUCTS_MAX_ITEMS_PER_PAGE = 12;
     let productsSearchQuery = '';
     let opnameExpiryFilter = 'all';
     let opnameSearchQuery = '';
@@ -668,60 +668,16 @@ let reportStockCardPage = 1;
     function renderReportPaginationBar(stateVarName, pager) {
       if (pager.total <= REPORT_MAX_ITEMS_PER_PAGE) return '';
       const endIdx = Math.min(pager.startIdx + REPORT_MAX_ITEMS_PER_PAGE, pager.total);
-
-      const pageNumbers = [];
-      for (let i = 1; i <= pager.totalPages; i++) {
-        if (
-          i === 1 ||
-          i === pager.totalPages ||
-          Math.abs(i - pager.page) <= 1
-        ) {
-          pageNumbers.push(i);
-        } else if (pageNumbers[pageNumbers.length - 1] !== '...') {
-          pageNumbers.push('...');
-        }
-      }
-
       return `
-        <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="text-slate-500">
-            Menampilkan <strong>${pager.startIdx + 1}–${endIdx}</strong> dari <strong>${pager.total}</strong> item
-            <span class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[10px]">Maks. 7 item/layar</span>
-          </span>
-          <div class="flex items-center gap-1">
-            <button type="button" title="Halaman Pertama"
-              onclick="${stateVarName} = 1; renderReports(document.getElementById('main-content'));"
-              ${pager.page <= 1 ? 'disabled' : ''}
-              class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
-              <i class="fa-solid fa-angles-left"></i>
-            </button>
-            <button type="button" title="Sebelumnya"
-              onclick="${stateVarName} = Math.max(1, ${stateVarName} - 1); renderReports(document.getElementById('main-content'));"
-              ${pager.page <= 1 ? 'disabled' : ''}
-              class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+        <div class="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Menampilkan ${pager.startIdx + 1}–${endIdx} dari ${pager.total} item (maks. 7/layar)</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="${stateVarName} = Math.max(1, ${stateVarName} - 1); renderReports(document.getElementById('main-content'));" ${pager.page <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
               <i class="fa-solid fa-chevron-left"></i>
             </button>
-            ${pageNumbers.map(num => num === '...'
-              ? `<span class="px-1.5 text-slate-400">...</span>`
-              : `<button type="button"
-                  onclick="${stateVarName} = ${num}; renderReports(document.getElementById('main-content'));"
-                  class="px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer ${
-                    num === pager.page
-                      ? 'bg-brand-500 text-white border-brand-500'
-                      : 'border-slate-200 text-slate-700 hover:bg-slate-100'
-                  }">${num}</button>`
-            ).join('')}
-            <button type="button" title="Berikutnya"
-              onclick="${stateVarName} = Math.min(${pager.totalPages}, ${stateVarName} + 1); renderReports(document.getElementById('main-content'));"
-              ${pager.page >= pager.totalPages ? 'disabled' : ''}
-              class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
+            <span class="px-2 font-bold text-slate-700">${pager.page} / ${pager.totalPages}</span>
+            <button type="button" onclick="${stateVarName} = Math.min(${pager.totalPages}, ${stateVarName} + 1); renderReports(document.getElementById('main-content'));" ${pager.page >= pager.totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
               <i class="fa-solid fa-chevron-right"></i>
-            </button>
-            <button type="button" title="Halaman Terakhir"
-              onclick="${stateVarName} = ${pager.totalPages}; renderReports(document.getElementById('main-content'));"
-              ${pager.page >= pager.totalPages ? 'disabled' : ''}
-              class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">
-              <i class="fa-solid fa-angles-right"></i>
             </button>
           </div>
         </div>
@@ -7183,7 +7139,7 @@ function renderReports(el) {
                   </tbody>
                 </table>
               </div>
-              ${renderReportPaginationBar('reportInventoryPage', invPager)}
+              ${renderReportPaginationBar('reportInventoryPage', paginateReportRows(filteredProducts, reportInventoryPage))}
             `}
           </div>
         `;
