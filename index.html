@@ -41,6 +41,19 @@
   </script>
 
   <style>
+    :root {
+      --ui-surface: #ffffff;
+      --ui-muted: #f8fafc;
+      --ui-border: #e2e8f0;
+      --ui-text: #0f172a;
+    }
+    html.dark {
+      --ui-surface: #0f172a;
+      --ui-muted: #1e293b;
+      --ui-border: #334155;
+      --ui-text: #f8fafc;
+    }
+    
     body {
       font-family: 'Inter', sans-serif;
       background-color: #e2e8f0;
@@ -234,36 +247,13 @@
     }
   
 /* === EMBOSS EFFECT (LIGHT & DARK SAFE) === */
-.emboss-surface {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
-    0 2px 6px rgba(15, 23, 42, 0.07),
-    0 1px 2px rgba(15, 23, 42, 0.05);
-}
+.emboss-surface { border-color: rgba(148,163,184,0.35); box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
 
-.emboss-panel {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.1),
-    0 10px 24px -6px rgba(15, 23, 42, 0.14),
-    0 2px 6px rgba(15, 23, 42, 0.06);
-}
+.emboss-panel { border-color: rgba(148,163,184,0.35); box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
 
-.emboss-inset {
-  box-shadow:
-    inset 0 2px 4px rgba(15, 23, 42, 0.12),
-    inset 0 1px 1px rgba(15, 23, 42, 0.08),
-    0 1px 0 rgba(255, 255, 255, 0.75);
-}
+.emboss-inset { border-color: rgba(148,163,184,0.35); box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
 
-.emboss-btn {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -2px 0 rgba(124, 45, 18, 0.35),
-    0 4px 10px -2px rgba(249, 115, 22, 0.35);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
+.emboss-btn { border-color: rgba(148,163,184,0.35); box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
 
 .emboss-btn:hover:not(:disabled) {
   box-shadow:
@@ -285,19 +275,9 @@
     0 -1px 0 rgba(15, 23, 42, 0.08);
 }
 
-html.dark .emboss-surface {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 rgba(2, 6, 23, 0.75),
-    0 4px 12px rgba(2, 6, 23, 0.35);
-}
+html.dark .emboss-surface { border-color: rgba(148,163,184,0.35); box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
 
-html.dark .emboss-panel {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -1px 0 rgba(2, 6, 23, 0.85),
-    0 16px 32px -8px rgba(2, 6, 23, 0.65);
-}
+html.dark .emboss-panel { border-color: rgba(148,163,184,0.35); box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
 
 html.dark .emboss-inset,
 html.dark input,
@@ -510,14 +490,7 @@ html.retro #auth-screen::before {
   background-image: radial-gradient(rgba(43, 38, 35, 0.55) 0.6px, transparent 0.6px);
   background-size: 3px 3px;
 }
-html.retro #app-shell::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 4;
-  box-shadow: inset 0 0 90px rgba(92, 68, 42, 0.12);
-}
+html.retro 
 
 /* Retro Smooth Surface & Emboss */
 html.retro .emboss-surface,
@@ -594,9 +567,7 @@ html.retro.dark textarea {
   color: #f7f1e7 !important;
   border-color: #574c44 !important;
 }
-html.retro.dark #app-shell::after {
-  box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.35);
-}
+html.retro.dark 
 
 @media print {
   html.retro #app-shell::before,
@@ -974,7 +945,7 @@ html.wa-bg #main-content {
       localStorage.setItem(THEME_KEY, mode);
 
       if (currentUser && currentView === 'dashboard') {
-        renderProfitCharts();
+
       }
     }
 
@@ -2304,10 +2275,6 @@ let reportStockCardPage = 1;
     }
 
     function renderProfitCharts() {
-      const dailyCanvas = document.getElementById('daily-profit-chart');
-      const monthlyCanvas = document.getElementById('monthly-profit-chart');
-      if (!dailyCanvas || !monthlyCanvas || typeof Chart === 'undefined') return;
-
       if (dailyProfitChartInstance) {
         dailyProfitChartInstance.destroy();
         dailyProfitChartInstance = null;
@@ -2316,163 +2283,6 @@ let reportStockCardPage = 1;
         monthlyProfitChartInstance.destroy();
         monthlyProfitChartInstance = null;
       }
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const textColor = isDark ? '#94a3b8' : '#64748b';
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
-
-      const dailyLabels = [];
-      const dailyProfits = [];
-      const dailyRevenues = [];
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const isoDate = d.toISOString().split('T')[0];
-        const label = d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
-        const dayTx = state.transactions.filter(t => (t.date || '').startsWith(isoDate));
-        const profit = dayTx.reduce((s, t) => s + ((Number(t.total) || 0) - (Number(t.totalCost) || 0)), 0);
-        const rev = dayTx.reduce((s, t) => s + (Number(t.total) || 0), 0);
-        dailyLabels.push(label);
-        dailyProfits.push(profit);
-        dailyRevenues.push(rev);
-      }
-
-      const monthlyLabels = [];
-      const monthlyProfits = [];
-      const monthlyRevenues = [];
-      const now = new Date();
-      for (let i = 11; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const label = d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
-        const mTx = state.transactions.filter(t => (t.date || '').startsWith(ym));
-        const profit = mTx.reduce((s, t) => s + ((Number(t.total) || 0) - (Number(t.totalCost) || 0)), 0);
-        const rev = mTx.reduce((s, t) => s + (Number(t.total) || 0), 0);
-        monthlyLabels.push(label);
-        monthlyProfits.push(profit);
-        monthlyRevenues.push(rev);
-      }
-
-      const commonOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => {
-                const label = ctx.dataset.label || 'Laba Bersih';
-                return `${label}: ${rp(ctx.parsed.y)}`;
-              }
-            }
-          }
-        },
-        scales: {
-          x: {
-            ticks: { color: textColor, font: { size: 10, family: 'Inter' } },
-            grid: { display: false }
-          },
-          y: {
-            beginAtZero: true,
-            ticks: {
-              color: textColor,
-              font: { size: 10, family: 'Inter' },
-              callback: (val) => {
-                if (val >= 1000000) return 'Rp ' + (val / 1000000).toFixed(1) + 'jt';
-                if (val >= 1000) return 'Rp ' + (val / 1000).toFixed(0) + 'rb';
-                return 'Rp ' + val;
-              }
-            },
-            grid: { color: gridColor }
-          }
-        }
-      };
-
-      dailyProfitChartInstance = new Chart(dailyCanvas.getContext('2d'), {
-        type: 'bar',
-        data: {
-          labels: dailyLabels,
-          datasets: [
-            {
-              label: 'Laba Bersih',
-              data: dailyProfits,
-              backgroundColor: 'rgba(16, 185, 129, 0.8)',
-              hoverBackgroundColor: '#059669',
-              borderRadius: 6,
-              maxBarThickness: 36
-            },
-            {
-              label: 'Omzet',
-              data: dailyRevenues,
-              type: 'line',
-              borderColor: '#f97316',
-              backgroundColor: 'rgba(249, 115, 22, 0.15)',
-              borderWidth: 2,
-              tension: 0.35,
-              pointRadius: 3,
-              pointBackgroundColor: '#f97316',
-              fill: false
-            }
-          ]
-        },
-        options: {
-          ...commonOptions,
-          plugins: {
-            ...commonOptions.plugins,
-            legend: {
-              display: true,
-              position: 'top',
-              align: 'end',
-              labels: { color: textColor, boxWidth: 10, boxHeight: 10, font: { size: 10, family: 'Inter' } }
-            }
-          }
-        }
-      });
-
-      monthlyProfitChartInstance = new Chart(monthlyCanvas.getContext('2d'), {
-        type: 'line',
-        data: {
-          labels: monthlyLabels,
-          datasets: [
-            {
-              label: 'Laba Bersih',
-              data: monthlyProfits,
-              borderColor: '#10b981',
-              backgroundColor: 'rgba(16, 185, 129, 0.16)',
-              borderWidth: 2.5,
-              tension: 0.35,
-              fill: true,
-              pointRadius: 3.5,
-              pointBackgroundColor: '#10b981'
-            },
-            {
-              label: 'Omzet',
-              data: monthlyRevenues,
-              borderColor: '#f97316',
-              backgroundColor: 'transparent',
-              borderWidth: 2,
-              borderDash: [4, 4],
-              tension: 0.35,
-              fill: false,
-              pointRadius: 2.5,
-              pointBackgroundColor: '#f97316'
-            }
-          ]
-        },
-        options: {
-          ...commonOptions,
-          plugins: {
-            ...commonOptions.plugins,
-            legend: {
-              display: true,
-              position: 'top',
-              align: 'end',
-              labels: { color: textColor, boxWidth: 10, boxHeight: 10, font: { size: 10, family: 'Inter' } }
-            }
-          }
-        }
-      });
     }
 
     function rollbackTransactionEffects(tx) {
@@ -2605,33 +2415,7 @@ let reportStockCardPage = 1;
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-              <div class="flex items-center justify-between mb-3">
-                <div>
-                  <h4 class="font-bold text-sm text-slate-900">Keuntungan Per Hari</h4>
-                  <p class="text-[11px] text-slate-500">Laba bersih vs omzet (7 hari terakhir)</p>
-                </div>
-                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-bold">Harian</span>
-              </div>
-              <div class="relative h-64 w-full">
-                <canvas id="daily-profit-chart"></canvas>
-              </div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-              <div class="flex items-center justify-between mb-3">
-                <div>
-                  <h4 class="font-bold text-sm text-slate-900">Keuntungan Per Bulan</h4>
-                  <p class="text-[11px] text-slate-500">Akumulasi laba bersih vs omzet (12 bulan terakhir)</p>
-                </div>
-                <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-[10px] font-bold">Bulanan</span>
-              </div>
-              <div class="relative h-64 w-full">
-                <canvas id="monthly-profit-chart"></canvas>
-              </div>
-            </div>
-          </div>
+          <!-- Diagram Keuntungan Per Hari & Per Bulan dihapus -->
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -2704,7 +2488,6 @@ let reportStockCardPage = 1;
         </div>
       `;
 
-      renderProfitCharts();
     }
 
     function renderPOS(el) {
@@ -3315,7 +3098,8 @@ let reportStockCardPage = 1;
                   <i class="fa-solid fa-magnifying-glass"></i> Cari
                 </button>
               </div>
-              <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap">
+              <button type="button" onclick="openPrintStockPositionModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"><i class="fa-solid fa-print"></i> Cetak Posisi Stok</button>
+      <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap">
                 <i class="fa-solid fa-plus"></i> Tambah Produk Baru
               </button>
             </div>
@@ -3740,7 +3524,8 @@ let reportStockCardPage = 1;
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 class="font-bold text-sm text-slate-900">Form Stok Opname</h3>
               <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="exportOpnameCSV()" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
+                <button type="button" onclick="openPrintStockPositionModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-print mr-1"></i>Cetak Posisi Stok</button>
+        <button type="button" onclick="exportOpnameCSV()" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
                   <i class="fa-solid fa-file-csv mr-1 text-emerald-600"></i>Ekspor CSV
                 </button>
                 <button type="button" onclick="clearOpnameHistory()" class="px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold cursor-pointer">
@@ -3993,7 +3778,262 @@ let reportStockCardPage = 1;
       });
     }
 
-    function exportOpnameCSV() {
+    
+let stockPositionCategoryFilter = 'all';
+let stockPositionStatusFilter = 'all'; // 'all' | 'low' | 'out' | 'expiring'
+let stockPositionSortBy = 'category'; // 'category' | 'sku' | 'name' | 'stock_asc'
+
+function getStockPositionRows() {
+  const thresholdDefault = Number(state.settings?.lowStockThreshold) || 5;
+  const catFilter = stockPositionCategoryFilter;
+  const stFilter = stockPositionStatusFilter;
+
+  const rows = (state.products || []).map(p => {
+    const stock = Number(p.stock) || 0;
+    const minStock = Number(p.minStock ?? thresholdDefault);
+    const costPrice = Number(p.costPrice) || 0;
+    const sellPrice = Number(p.sellPrice) || 0;
+    const expInfo = typeof getExpiryInfo === 'function' ? getExpiryInfo(p.expiryDate) : { status: 'none', label: '-' };
+
+    let statusLabel = 'Aman';
+    let statusKey = 'ok';
+    if (stock <= 0) {
+      statusLabel = 'Habis';
+      statusKey = 'out';
+    } else if (stock <= minStock) {
+      statusLabel = 'Menipis';
+      statusKey = 'low';
+    }
+
+    const isExpiring = ['expired', '7d', '30d'].includes(expInfo.status);
+    const locationLabel = (p.rack || p.location || p.bin || p.category || 'Umum');
+
+    return {
+      id: p.id,
+      sku: p.sku || '-',
+      name: p.name || '-',
+      category: p.category || 'Lainnya',
+      location: locationLabel,
+      unit: p.baseUnit || 'Pcs',
+      stock,
+      minStock,
+      statusKey,
+      statusLabel,
+      expiryDate: p.expiryDate || '-',
+      expLabel: expInfo.label,
+      isExpiring,
+      costPrice,
+      sellPrice,
+      assetCost: stock * costPrice,
+      assetSell: stock * sellPrice
+    };
+  }).filter(r => {
+    if (catFilter !== 'all' && r.category !== catFilter) return false;
+    if (stFilter === 'low' && !['low', 'out'].includes(r.statusKey)) return false;
+    if (stFilter === 'out' && r.statusKey !== 'out') return false;
+    if (stFilter === 'expiring' && !r.isExpiring) return false;
+    return true;
+  });
+
+  rows.sort((a, b) => {
+    if (stockPositionSortBy === 'sku') return a.sku.localeCompare(b.sku, 'id');
+    if (stockPositionSortBy === 'name') return a.name.localeCompare(b.name, 'id');
+    if (stockPositionSortBy === 'stock_asc') return a.stock - b.stock || a.name.localeCompare(b.name, 'id');
+    return a.category.localeCompare(b.category, 'id') || a.name.localeCompare(b.name, 'id');
+  });
+
+  return rows;
+}
+
+function openPrintStockPositionModal() {
+  const categories = ['all', ...(state.categories || [])];
+  const rows = getStockPositionRows();
+  const totalQty = rows.reduce((s, r) => s + r.stock, 0);
+  const totalCost = rows.reduce((s, r) => s + r.assetCost, 0);
+  const totalSell = rows.reduce((s, r) => s + r.assetSell, 0);
+
+  openModal('Cetak Posisi Semua Stok', `
+    <div class="space-y-4 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Kategori</label>
+          <select id="sp-cat" onchange="stockPositionCategoryFilter=this.value; openPrintStockPositionModal();" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+            ${categories.map(c => `<option value="${escapeHtml(c)}" ${stockPositionCategoryFilter === c ? 'selected' : ''}>${c === 'all' ? 'Semua Kategori' : escapeHtml(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Filter Status</label>
+          <select id="sp-status" onchange="stockPositionStatusFilter=this.value; openPrintStockPositionModal();" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+            <option value="all" ${stockPositionStatusFilter === 'all' ? 'selected' : ''}>Semua Stok</option>
+            <option value="low" ${stockPositionStatusFilter === 'low' ? 'selected' : ''}>Menipis & Habis</option>
+            <option value="out" ${stockPositionStatusFilter === 'out' ? 'selected' : ''}>Stok Habis (0)</option>
+            <option value="expiring" ${stockPositionStatusFilter === 'expiring' ? 'selected' : ''}>Expired / ≤ 30 Hari</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Urutkan</label>
+          <select id="sp-sort" onchange="stockPositionSortBy=this.value; openPrintStockPositionModal();" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+            <option value="category" ${stockPositionSortBy === 'category' ? 'selected' : ''}>Kategori & Nama</option>
+            <option value="name" ${stockPositionSortBy === 'name' ? 'selected' : ''}>Nama Produk (A-Z)</option>
+            <option value="sku" ${stockPositionSortBy === 'sku' ? 'selected' : ''}>SKU / Barcode</option>
+            <option value="stock_asc" ${stockPositionSortBy === 'stock_asc' ? 'selected' : ''}>Stok Terkecil</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div><div class="text-[10px] text-slate-500">Jumlah SKU</div><div class="font-extrabold text-slate-900">${rows.length}</div></div>
+        <div><div class="text-[10px] text-slate-500">Total Unit</div><div class="font-extrabold text-emerald-600">${totalQty.toLocaleString('id-ID')}</div></div>
+        <div><div class="text-[10px] text-slate-500">Nilai HPP</div><div class="font-extrabold text-slate-800">${rp(totalCost)}</div></div>
+        <div><div class="text-[10px] text-slate-500">Nilai Jual</div><div class="font-extrabold text-brand-600">${rp(totalSell)}</div></div>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
+        <table class="w-full text-left text-[11px]">
+          <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0">
+            <tr>
+              <th class="px-3 py-2">SKU</th>
+              <th class="px-3 py-2">Produk</th>
+              <th class="px-3 py-2">Posisi / Kat.</th>
+              <th class="px-3 py-2 text-center">Stok</th>
+              <th class="px-3 py-2 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${rows.length === 0 ? `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada data stok sesuai filter.</td></tr>` : rows.map(r => `
+              <tr>
+                <td class="px-3 py-1.5 font-mono">${escapeHtml(r.sku)}</td>
+                <td class="px-3 py-1.5 font-semibold">${escapeHtml(r.name)}</td>
+                <td class="px-3 py-1.5 text-slate-500">${escapeHtml(r.location)}</td>
+                <td class="px-3 py-1.5 text-center font-bold">${r.stock} ${escapeHtml(r.unit)}</td>
+                <td class="px-3 py-1.5 text-center">${escapeHtml(r.statusLabel)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="exportStockPositionCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
+          <i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV
+        </button>
+        <button type="button" onclick="printStockPositionReport('compact')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold cursor-pointer">
+          <i class="fa-solid fa-print mr-1"></i>Cetak Tabel Posisi
+        </button>
+        <button type="button" onclick="printStockPositionReport('audit')" class="px-3.5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold cursor-pointer">
+          <i class="fa-solid fa-clipboard-list mr-1"></i>Cetak Lembar Audit Fisik
+        </button>
+      </div>
+    </div>
+  `, 'max-w-2xl');
+}
+
+function printStockPositionReport(mode = 'compact') {
+  const rows = getStockPositionRows();
+  if (rows.length === 0) {
+    showToast('Tidak ada data stok untuk dicetak.', 'warning');
+    return;
+  }
+
+  const totalQty = rows.reduce((s, r) => s + r.stock, 0);
+  const totalCost = rows.reduce((s, r) => s + r.assetCost, 0);
+  const totalSell = rows.reduce((s, r) => s + r.assetSell, 0);
+  const isAudit = mode === 'audit';
+
+  const area = document.getElementById('print-report-area');
+  if (!area) {
+    showToast('Area cetak laporan tidak ditemukan.', 'error');
+    return;
+  }
+  area.innerHTML = `
+    <div style="margin-bottom:12px; border-bottom:2px solid #0f172a; padding-bottom:8px; display:flex; justify-content:space-between; align-items:flex-end;">
+      <div>
+        <div style="font-size:17px; font-weight:800;">${escapeHtml(state.settings.storeName)}</div>
+        <div style="font-size:11px; color:#475569;">${isAudit ? 'LEMBAR AUDIT / OPNAME POSISI SEMUA STOK' : 'LAPORAN POSISI SEMUA STOK'} • ${escapeHtml(state.settings.storeAddress)}</div>
+      </div>
+      <div style="font-size:10px; text-align:right; color:#334155;">
+        <div>Dicetak: ${escapeHtml(formatDateTime(new Date().toISOString()))}</div>
+        <div>Filter: ${escapeHtml(stockPositionCategoryFilter)} / ${escapeHtml(stockPositionStatusFilter)}</div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:16px; font-size:11px; margin-bottom:10px; background:#f8fafc; padding:8px 10px; border:1px solid #cbd5e1;">
+      <div><strong>Total SKU:</strong> ${rows.length}</div>
+      <div><strong>Total Unit:</strong> ${totalQty.toLocaleString('id-ID')}</div>
+      <div><strong>Nilai HPP:</strong> ${rp(totalCost)}</div>
+      <div><strong>Nilai Jual:</strong> ${rp(totalSell)}</div>
+    </div>
+
+    <table style="width:100%; border-collapse:collapse; font-size:10px;">
+      <thead>
+        <tr style="background:#f1f5f9;">
+          <th style="border:1px solid #cbd5e1; padding:5px; text-align:left;">No</th>
+          <th style="border:1px solid #cbd5e1; padding:5px; text-align:left;">SKU</th>
+          <th style="border:1px solid #cbd5e1; padding:5px; text-align:left;">Nama Produk</th>
+          <th style="border:1px solid #cbd5e1; padding:5px; text-align:left;">Posisi / Kategori</th>
+          <th style="border:1px solid #cbd5e1; padding:5px; text-align:center;">Stok Sistem</th>
+          <th style="border:1px solid #cbd5e1; padding:5px; text-align:center;">Min.</th>
+          <th style="border:1px solid #cbd5e1; padding:5px; text-align:center;">Status</th>
+          <th style="border:1px solid #cbd5e1; padding:5px; text-align:center;">Expired</th>
+          ${isAudit
+            ? `<th style="border:1px solid #cbd5e1; padding:5px; text-align:center; width:72px;">Fisik</th><th style="border:1px solid #cbd5e1; padding:5px; text-align:center; width:64px;">Selisih</th>`
+            : `<th style="border:1px solid #cbd5e1; padding:5px; text-align:right;">Nilai HPP</th><th style="border:1px solid #cbd5e1; padding:5px; text-align:right;">Nilai Jual</th>`
+          }
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((r, idx) => `
+          <tr>
+            <td style="border:1px solid #cbd5e1; padding:4px 5px;">${idx + 1}</td>
+            <td style="border:1px solid #cbd5e1; padding:4px 5px; font-family:monospace;">${escapeHtml(r.sku)}</td>
+            <td style="border:1px solid #cbd5e1; padding:4px 5px; font-weight:600;">${escapeHtml(r.name)}</td>
+            <td style="border:1px solid #cbd5e1; padding:4px 5px;">${escapeHtml(r.location)}</td>
+            <td style="border:1px solid #cbd5e1; padding:4px 5px; text-align:center; font-weight:700;">${r.stock} ${escapeHtml(r.unit)}</td>
+            <td style="border:1px solid #cbd5e1; padding:4px 5px; text-align:center;">${r.minStock}</td>
+            <td style="border:1px solid #cbd5e1; padding:4px 5px; text-align:center;">${escapeHtml(r.statusLabel)}</td>
+            <td style="border:1px solid #cbd5e1; padding:4px 5px; text-align:center;">${escapeHtml(r.expiryDate)}</td>
+            ${isAudit
+              ? `<td style="border:1px solid #cbd5e1; padding:4px 5px;"></td><td style="border:1px solid #cbd5e1; padding:4px 5px;"></td>`
+              : `<td style="border:1px solid #cbd5e1; padding:4px 5px; text-align:right;">${rp(r.assetCost)}</td><td style="border:1px solid #cbd5e1; padding:4px 5px; text-align:right;">${rp(r.assetSell)}</td>`
+            }
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+
+  document.body.classList.add('printing-report');
+  const cleanup = () => {
+    document.body.classList.remove('printing-report');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(() => window.print(), 180);
+}
+
+function exportStockPositionCSV() {
+  const rows = getStockPositionRows();
+  if (rows.length === 0) {
+    showToast('Tidak ada data stok untuk diekspor.', 'warning');
+    return;
+  }
+  const header = ['SKU', 'Nama Produk', 'Kategori', 'Posisi', 'Satuan', 'Stok Sistem', 'Batas Min', 'Status', 'Expired', 'HPP', 'Harga Jual', 'Nilai HPP', 'Nilai Jual'];
+  const csvRows = rows.map(r => [
+    r.sku, r.name, r.category, r.location, r.unit, r.stock, r.minStock,
+    r.statusLabel, r.expiryDate, r.costPrice, r.sellPrice, r.assetCost, r.assetSell
+  ]);
+  const csv = [header, ...csvRows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `posisi_semua_stok_${todayISO()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV posisi semua stok berhasil diunduh.', 'success');
+}
+
+function exportOpnameCSV() {
       if (state.stockOpnames.length === 0) {
         showToast('Belum ada riwayat opname untuk diekspor.', 'warning');
         return;
@@ -4010,6 +4050,119 @@ let reportStockCardPage = 1;
       URL.revokeObjectURL(url);
       showToast('CSV stok opname berhasil diunduh.', 'success');
     }
+
+    function exportStockPositionExcel() {
+      const rows = getStockPositionRows();
+      if (rows.length === 0) {
+        showToast('Tidak ada data stok untuk diekspor ke Excel.', 'warning');
+        return;
+      }
+
+      const totalQty = rows.reduce((s, r) => s + r.stock, 0);
+      const totalCost = rows.reduce((s, r) => s + r.assetCost, 0);
+      const totalSell = rows.reduce((s, r) => s + r.assetSell, 0);
+      const totalMargin = totalSell - totalCost;
+
+      const esc = (v) => String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      const tableRowsHtml = rows.map((r, idx) => `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td>${esc(r.sku)}</td>
+          <td>${esc(r.category)}</td>
+          <td>${esc(r.name)}</td>
+          <td>${esc(r.location)}</td>
+          <td style="text-align:center;">${esc(r.unit)}</td>
+          <td style="text-align:right;">${r.stock}</td>
+          <td style="text-align:right;">${r.minStock}</td>
+          <td style="text-align:center;">${esc(r.statusLabel)}</td>
+          <td style="text-align:center;">${esc(r.expiryDate)}</td>
+          <td style="text-align:right;">${r.costPrice}</td>
+          <td style="text-align:right;">${r.sellPrice}</td>
+          <td style="text-align:right;">${r.assetCost}</td>
+          <td style="text-align:right;">${r.assetSell}</td>
+          <td style="text-align:right;">${r.assetSell - r.assetCost}</td>
+        </tr>
+      `).join('');
+
+      const htmlExcel = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            table { border-collapse: collapse; font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+            th { background: #1e293b; color: #ffffff; border: 1px solid #cbd5e1; padding: 6px 8px; }
+            td { border: 1px solid #cbd5e1; padding: 5px 8px; }
+            .meta { font-weight: bold; background: #fff7ed; }
+            .total { font-weight: bold; background: #e2e8f0; }
+          </style>
+        </head>
+        <body>
+          <table>
+            <tr><td colspan="15" style="font-size:14pt; font-weight:bold;">${esc(state.settings.storeName)} — Posisi Stok Semua Item</td></tr>
+            <tr><td colspan="15">Dicetak: ${esc(formatDateTime(new Date().toISOString()))} | Filter Kategori: ${esc(stockPositionCategoryFilter)} | Status: ${esc(stockPositionStatusFilter)}</td></tr>
+            <tr class="meta">
+              <td colspan="3">Total SKU: ${rows.length}</td>
+              <td colspan="3">Total Unit: ${totalQty}</td>
+              <td colspan="3">Nilai HPP: ${totalCost}</td>
+              <td colspan="3">Nilai Jual: ${totalSell}</td>
+              <td colspan="3">Est. Margin: ${totalMargin}</td>
+            </tr>
+            <tr><td colspan="15"></td></tr>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>SKU / Barcode</th>
+                <th>Kategori</th>
+                <th>Nama Produk</th>
+                <th>Posisi</th>
+                <th>Satuan</th>
+                <th>Stok Sistem</th>
+                <th>Batas Min.</th>
+                <th>Status</th>
+                <th>Expired</th>
+                <th>HPP / Unit</th>
+                <th>Harga Jual / Unit</th>
+                <th>Nilai HPP</th>
+                <th>Nilai Jual</th>
+                <th>Est. Margin</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+              <tr class="total">
+                <td colspan="6">TOTAL</td>
+                <td style="text-align:right;">${totalQty}</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td style="text-align:right;">${totalCost}</td>
+                <td style="text-align:right;">${totalSell}</td>
+                <td style="text-align:right;">${totalMargin}</td>
+              </tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff' + htmlExcel], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `posisi_semua_stok_${todayISO()}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File Excel posisi semua stok berhasil diunduh.', 'success');
+    }
+
 
     function renderPurchasing(el) {
       if (!state.goodsReceipts) state.goodsReceipts = [];
@@ -4193,6 +4346,29 @@ let reportStockCardPage = 1;
             <div><span class="text-slate-500">Catatan:</span><div>${escapeHtml(gr.note || '-')}</div></div>
           </div>
 
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="relative flex-1">
+                <i class="fa-solid fa-barcode text-slate-400 absolute left-3 top-2.5 text-sm"></i>
+                <input type="text" id="gr-barcode-input"
+                  onkeydown="handleGrBarcodeKey(event)"
+                  placeholder="Scan barcode USB/HID lalu tekan Enter (otomatis tambah/qty draft)..."
+                  class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+              <button type="button" onclick="toggleGrCameraScanner(null)"
+                class="px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="fa-solid fa-camera"></i> Scan Kamera
+              </button>
+            </div>
+            <div id="gr-camera-box" class="hidden rounded-xl overflow-hidden border border-slate-300 bg-black p-2">
+              <div class="flex items-center justify-between text-[11px] text-white mb-1.5 px-1">
+                <span>Arahkan barcode ke kamera...</span>
+                <button type="button" onclick="stopGrCameraScanner()" class="text-amber-300 hover:underline cursor-pointer">Tutup</button>
+              </div>
+              <div id="gr-qr-reader" class="w-full"></div>
+            </div>
+          </div>
+
           <div class="border border-slate-200 rounded-xl overflow-hidden">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
@@ -4230,6 +4406,123 @@ let reportStockCardPage = 1;
         </div>
       `;
       openModal(`Detail Penerimaan (${gr.receiptNo})`, html, 'max-w-xl');
+    }
+
+    let grCameraScanner = null;
+    let grScannerTargetIdx = null;
+
+    function stopGrCameraScanner() {
+      if (grCameraScanner) {
+        const inst = grCameraScanner;
+        grCameraScanner = null;
+        inst.stop().catch(() => {}).finally(() => {
+          try { inst.clear(); } catch (e) {}
+        });
+      }
+      const box = document.getElementById('gr-camera-box');
+      if (box) box.classList.add('hidden');
+      grScannerTargetIdx = null;
+    }
+
+    function findProductByBarcode(code) {
+      const clean = String(code || '').trim().toLowerCase();
+      if (!clean) return null;
+      return (
+        state.products.find(p => String(p.sku || '').trim().toLowerCase() === clean) ||
+        state.products.find(p => String(p.barcode || '').trim().toLowerCase() === clean) ||
+        null
+      );
+    }
+
+    function applyScannedBarcodeToGR(code, rowIdx = null) {
+      const cleanCode = String(code || '').trim();
+      if (!cleanCode) return;
+
+      const matched = findProductByBarcode(cleanCode);
+      if (!matched) {
+        showToast(`Barcode "${cleanCode}" belum terdaftar di katalog produk.`, 'warning');
+        return;
+      }
+
+      if (typeof rowIdx === 'number' && grDraftItems[rowIdx]) {
+        grDraftItems[rowIdx].productId = matched.id;
+        grDraftItems[rowIdx].unitCost = Number(matched.costPrice) || 0;
+        grDraftItems[rowIdx]._touched = true;
+      } else {
+        const existingIdx = grDraftItems.findIndex(r => r.productId === matched.id);
+        if (existingIdx >= 0) {
+          grDraftItems[existingIdx].qty = (Number(grDraftItems[existingIdx].qty) || 0) + 1;
+          grDraftItems[existingIdx]._touched = true;
+        } else if (
+          grDraftItems.length === 1 &&
+          !grDraftItems[0]._touched &&
+          Number(grDraftItems[0].qty) === 1
+        ) {
+          grDraftItems[0].productId = matched.id;
+          grDraftItems[0].unitCost = Number(matched.costPrice) || 0;
+          grDraftItems[0]._touched = true;
+        } else {
+          grDraftItems.push({
+            productId: matched.id,
+            qty: 1,
+            unitCost: Number(matched.costPrice) || 0,
+            expiryDate: '',
+            _touched: true
+          });
+        }
+      }
+
+      renderGoodsReceiptDraftRows();
+      showToast(`Terdeteksi: ${matched.name} (${matched.sku || cleanCode})`, 'success');
+    }
+
+    function handleGrBarcodeKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const input = e.target;
+        const code = input.value.trim();
+        if (!code) return;
+        applyScannedBarcodeToGR(code, grScannerTargetIdx);
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    function toggleGrCameraScanner(rowIdx = null) {
+      const box = document.getElementById('gr-camera-box');
+      const readerId = 'gr-qr-reader';
+      if (!box) return;
+
+      if (!box.classList.contains('hidden') && grScannerTargetIdx === rowIdx) {
+        stopGrCameraScanner();
+        return;
+      }
+
+      stopGrCameraScanner();
+      grScannerTargetIdx = rowIdx;
+      box.classList.remove('hidden');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Library kamera html5-qrcode belum tersedia.', 'error');
+        box.classList.add('hidden');
+        return;
+      }
+
+      grCameraScanner = new Html5Qrcode(readerId);
+      grCameraScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 140 } },
+        (decodedText) => {
+          const target = grScannerTargetIdx;
+          stopGrCameraScanner();
+          applyScannedBarcodeToGR(decodedText, target);
+          document.getElementById('gr-barcode-input')?.focus();
+        },
+        () => {}
+      ).catch(() => {
+        showToast('Gagal mengakses kamera. Cek izin browser atau HTTPS.', 'error');
+        stopGrCameraScanner();
+      });
     }
 
     function openGoodsReceiptModal(editId = '') {
@@ -4303,6 +4596,7 @@ let reportStockCardPage = 1;
       `;
       openModal(existing ? `Edit Penerimaan (${existing.receiptNo})` : 'Form Penerimaan Barang', html, 'max-w-2xl');
       renderGoodsReceiptDraftRows();
+      setTimeout(() => document.getElementById('gr-barcode-input')?.focus(), 80);
     }
 
     function renderGoodsReceiptDraftRows() {
@@ -4310,10 +4604,14 @@ let reportStockCardPage = 1;
       if (!container) return;
       container.innerHTML = grDraftItems.map((row, idx) => `
         <div class="grid grid-cols-12 gap-2 items-center bg-slate-50/70 p-2 rounded-lg border border-slate-200">
-          <div class="col-span-5">
+          <div class="col-span-5 flex gap-1">
             <select onchange="updateGoodsReceiptDraft(${idx}, 'productId', this.value)" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs">
               ${state.products.map(p => `<option value="${p.id}" ${row.productId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.baseUnit)})</option>`).join('')}
             </select>
+            <button type="button" onclick="toggleGrCameraScanner(${idx})" title="Scan barcode untuk baris ini"
+              class="px-2 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 cursor-pointer shrink-0">
+              <i class="fa-solid fa-camera"></i>
+            </button>
           </div>
           <div class="col-span-2">
             <input type="number" min="1" value="${row.qty}" oninput="updateGoodsReceiptDraft(${idx}, 'qty', this.value)" placeholder="Qty" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-center font-bold" />
@@ -4442,7 +4740,7 @@ let reportStockCardPage = 1;
       }
 
       saveState();
-      closeModal();
+      stopGrCameraScanner(); closeModal();
       if (currentView === 'reports') {
         renderReports(document.getElementById('main-content'));
       } else {
@@ -7320,6 +7618,105 @@ function printStockCardReport() {
   }, 200);
 }
 
+function printStockPositionReport() {
+  const minThresholdDefault = state.settings.lowStockThreshold ?? 5;
+  const filteredProducts = (state.products || []).filter(p => {
+    const minS = p.minStock ?? minThresholdDefault;
+    const st = Number(p.stock) || 0;
+    if (invCategoryFilter !== 'all' && p.category !== invCategoryFilter) return false;
+    if (invStatusFilter === 'low' && st > minS) return false;
+    if (invStatusFilter === 'out' && st > 0) return false;
+    if (invSearchQuery.trim()) {
+      const q = invSearchQuery.toLowerCase();
+      if (!(p.name || '').toLowerCase().includes(q) && !String(p.sku || '').toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  const totalUnits = filteredProducts.reduce((s, p) => s + (Number(p.stock) || 0), 0);
+  const totalCostVal = filteredProducts.reduce((s, p) => s + ((Number(p.stock) || 0) * (Number(p.costPrice) || 0)), 0);
+  const totalSellVal = filteredProducts.reduce((s, p) => s + ((Number(p.stock) || 0) * (Number(p.sellPrice) || 0)), 0);
+  const lowCount = filteredProducts.filter(p => (Number(p.stock) || 0) <= (p.minStock ?? minThresholdDefault)).length;
+
+  const filterLabels = [
+    invCategoryFilter !== 'all' ? `Kategori: ${invCategoryFilter}` : 'Semua Kategori',
+    invStatusFilter === 'low' ? 'Stok Menipis' : (invStatusFilter === 'out' ? 'Stok Habis' : 'Semua Status'),
+    invSearchQuery.trim() ? `Cari: "${invSearchQuery.trim()}"` : null
+  ].filter(Boolean).join(' • ');
+
+  const area = document.getElementById('print-report-area');
+  area.innerHTML = `
+    <div style="margin-bottom:14px; border-bottom:2px solid #0f172a; padding-bottom:8px;">
+      <div style="font-size:16px; font-weight:800;">${escapeHtml(state.settings.storeName)} — Laporan Posisi Stok</div>
+      <div style="font-size:11px; color:#475569;">${escapeHtml(state.settings.storeAddress)} • Dicetak: ${escapeHtml(formatDateTime(new Date().toISOString()))}</div>
+      <div style="font-size:10px; color:#64748b; margin-top:2px;">Filter: ${escapeHtml(filterLabels)}</div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; font-size:10px;">
+      <div style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc;">
+        <div style="color:#64748b;">Total Unit Stok</div>
+        <div style="font-size:13px; font-weight:800;">${totalUnits.toLocaleString('id-ID')}</div>
+      </div>
+      <div style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc;">
+        <div style="color:#64748b;">Nilai Stok (HPP)</div>
+        <div style="font-size:13px; font-weight:800;">${rp(totalCostVal)}</div>
+      </div>
+      <div style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc;">
+        <div style="color:#64748b;">Potensi Nilai Jual</div>
+        <div style="font-size:13px; font-weight:800;">${rp(totalSellVal)}</div>
+      </div>
+      <div style="border:1px solid #cbd5e1; padding:8px; background:#f8fafc;">
+        <div style="color:#64748b;">Menipis / Habis</div>
+        <div style="font-size:13px; font-weight:800;">${lowCount} item</div>
+      </div>
+    </div>
+
+    <table style="width:100%; border-collapse:collapse; font-size:10px;">
+      <thead>
+        <tr style="background:#f1f5f9;">
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">SKU</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Nama Produk</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Kategori</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Stok</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">HPP</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Nilai HPP</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Harga Jual</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Nilai Jual</th>
+          <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Expired</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filteredProducts.length === 0
+          ? `<tr><td colspan="9" style="border:1px solid #cbd5e1; padding:10px; text-align:center;">Tidak ada data posisi stok sesuai filter.</td></tr>`
+          : filteredProducts.map(p => {
+              const st = Number(p.stock) || 0;
+              const cost = Number(p.costPrice) || 0;
+              const sell = Number(p.sellPrice) || 0;
+              return `
+                <tr>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(p.sku || '-')}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px; font-weight:600;">${escapeHtml(p.name)}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(p.category || '-')}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; font-weight:700;">${st} ${escapeHtml(p.baseUnit || 'Pcs')}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(cost)}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(st * cost)}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(sell)}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px; text-align:right; font-weight:700;">${rp(st * sell)}</td>
+                  <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${escapeHtml(p.expiryDate || '-')}</td>
+                </tr>
+              `;
+            }).join('')}
+      </tbody>
+    </table>
+  `;
+
+  document.body.classList.add('printing-report');
+  setTimeout(() => {
+    window.print();
+    document.body.classList.remove('printing-report');
+  }, 200);
+}
+
 function renderReports(el) {
       const filteredTx = filterTxByDateRange(state.transactions);
       const rev = filteredTx.reduce((s, t) => s + t.total, 0);
@@ -7635,7 +8032,10 @@ function renderReports(el) {
                 <option value="out" ${invStatusFilter === 'out' ? 'selected' : ''}>Stok Habis</option>
               </select>
             </div>
-            <button onclick="exportInventoryCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="printStockPositionReport()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-print mr-1"></i>Cetak Posisi Stok</button>
+              <button onclick="exportInventoryCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV</button>
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden mt-4">
@@ -9261,7 +9661,59 @@ function initDeliBarcodeScanner() {
       });
     }
 
-    initStorageAndAuth();
+
+    // --- Hardening & UX Guard Helpers (v4.2-clean-v2-fixed) ---
+    const __actionLocks = new Set();
+    function runWithLock(key, fn) {
+      if (__actionLocks.has(key)) {
+        showToast('Proses sedang berjalan, mohon tunggu...', 'info');
+        return;
+      }
+      __actionLocks.add(key);
+      const release = () => setTimeout(() => __actionLocks.delete(key), 250);
+      try {
+        const res = fn();
+        if (res && typeof res.finally === 'function') {
+          return res.finally(release);
+        }
+        release();
+        return res;
+      } catch (err) {
+        release();
+        throw err;
+      }
+    }
+
+    // Wrap completeTransaction & saveGoodsReceipt with lock if defined
+    if (typeof completeTransaction === 'function') {
+      const __origCompleteTransaction = completeTransaction;
+      completeTransaction = function(...args) {
+        return runWithLock('completeTransaction', () => __origCompleteTransaction.apply(this, args));
+      };
+    }
+    if (typeof saveGoodsReceipt === 'function') {
+      const __origSaveGoodsReceipt = saveGoodsReceipt;
+      saveGoodsReceipt = function(...args) {
+        return runWithLock('saveGoodsReceipt', () => __origSaveGoodsReceipt.apply(this, args));
+      };
+    }
+
+    // Guard against accidental negative stock after mutations
+    if (typeof saveState === 'function') {
+      const __origSaveState = saveState;
+      saveState = function(...args) {
+        if (typeof state === 'object' && state && Array.isArray(state.products)) {
+          state.products.forEach(p => {
+            if (p && typeof p.stock === 'number' && !Number.isNaN(p.stock) && p.stock < 0) {
+              p.stock = 0;
+            }
+          });
+        }
+        return __origSaveState.apply(this, args);
+      };
+    }
+
+        initStorageAndAuth();
   </script>
 
 <script>
@@ -9285,341 +9737,16 @@ function initDeliBarcodeScanner() {
   } else {
     applyEmbossAuto();
   }
-  const obs = new MutationObserver(() => applyEmbossAuto());
+  let __embossRaf = null;
+  const obs = new MutationObserver(() => {
+    if (__embossRaf) return;
+    __embossRaf = requestAnimationFrame(() => {
+      __embossRaf = null;
+      applyEmbossAuto();
+    });
+  });
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
-
-// === MODUL CETAK POSISI STOK ===
-    let stockPosCategoryFilter = 'all';
-    let stockPosStatusFilter = 'all'; // 'all' | 'low' | 'out' | 'ok' | 'expiring'
-    let stockPosSearchQuery = '';
-    let stockPosIncludeCost = true;
-    let stockPosFormat = 'a4'; // 'a4' | '58mm' | '80mm'
-
-    function getStockPositionRows() {
-      const q = (stockPosSearchQuery || '').trim().toLowerCase();
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-
-      return (state.products || [])
-        .map(p => {
-          const stock = Number(p.stock) || 0;
-          const minStock = Number(p.minStock ?? state.settings.lowStockThreshold ?? 5);
-          const costPrice = Number(p.costPrice) || 0;
-          const sellPrice = Number(p.sellPrice) || 0;
-          const costValue = stock * costPrice;
-          const sellValue = stock * sellPrice;
-
-          let status = 'ok';
-          let statusLabel = 'Aman';
-          if (stock <= 0) {
-            status = 'out';
-            statusLabel = 'Habis';
-          } else if (stock <= minStock) {
-            status = 'low';
-            statusLabel = 'Menipis';
-          }
-
-          let expDays = null;
-          let expLabel = '-';
-          let isExpiring = false;
-          if (p.expiryDate) {
-            const exp = new Date(p.expiryDate + 'T00:00:00');
-            expDays = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
-            if (expDays < 0) {
-              expLabel = `Expired (${Math.abs(expDays)}h)`;
-              isExpiring = true;
-            } else if (expDays <= 30) {
-              expLabel = `${expDays}h lagi`;
-              isExpiring = true;
-            } else {
-              expLabel = p.expiryDate;
-            }
-          }
-
-          return {
-            id: p.id,
-            sku: p.sku || '-',
-            name: p.name || '-',
-            category: p.category || 'Lainnya',
-            unit: p.baseUnit || 'Pcs',
-            stock,
-            minStock,
-            costPrice,
-            sellPrice,
-            costValue,
-            sellValue,
-            expiryDate: p.expiryDate || '',
-            expLabel,
-            isExpiring,
-            status,
-            statusLabel
-          };
-        })
-        .filter(row => {
-          if (stockPosCategoryFilter !== 'all' && row.category !== stockPosCategoryFilter) return false;
-          if (stockPosStatusFilter === 'low' && row.status !== 'low') return false;
-          if (stockPosStatusFilter === 'out' && row.status !== 'out') return false;
-          if (stockPosStatusFilter === 'ok' && row.status !== 'ok') return false;
-          if (stockPosStatusFilter === 'expiring' && !row.isExpiring) return false;
-          if (q && !`${row.sku} ${row.name} ${row.category}`.toLowerCase().includes(q)) return false;
-          return true;
-        })
-        .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
-    }
-
-    function openStockPositionModal(defaultFormat = 'a4') {
-      stockPosFormat = defaultFormat;
-      const rows = getStockPositionRows();
-      const totalQty = rows.reduce((s, r) => s + r.stock, 0);
-      const totalCostVal = rows.reduce((s, r) => s + r.costValue, 0);
-      const totalSellVal = rows.reduce((s, r) => s + r.sellValue, 0);
-
-      const html = `
-        <div class="space-y-3 text-xs">
-          <div class="p-3 rounded-xl bg-brand-50 border border-brand-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-brand-800">Ringkasan Posisi Stok (${rows.length} SKU)</div>
-              <div class="text-[11px] text-brand-700">
-                Total Unit: <strong>${totalQty.toLocaleString('id-ID')}</strong> •
-                Nilai Jual: <strong>${rp(totalSellVal)}</strong>
-                ${currentUser && currentUser.role !== 'Kasir' ? ` • Nilai HPP: <strong>${rp(totalCostVal)}</strong>` : ''}
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div>
-              <label class="block font-semibold mb-1">Cari SKU / Nama</label>
-              <input id="sp-search" type="text" value="${escapeHtml(stockPosSearchQuery)}"
-                oninput="stockPosSearchQuery=this.value; refreshStockPositionPreview();"
-                placeholder="Ketik SKU atau nama..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Kategori</label>
-              <select id="sp-cat" onchange="stockPosCategoryFilter=this.value; refreshStockPositionPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-                <option value="all">Semua Kategori</option>
-                ${(state.categories || []).map(c => `<option value="${escapeHtml(c)}" ${stockPosCategoryFilter === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold mb-1">Status Stok</label>
-              <select id="sp-status" onchange="stockPosStatusFilter=this.value; refreshStockPositionPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-                <option value="all" ${stockPosStatusFilter === 'all' ? 'selected' : ''}>Semua Status</option>
-                <option value="low" ${stockPosStatusFilter === 'low' ? 'selected' : ''}>Stok Menipis</option>
-                <option value="out" ${stockPosStatusFilter === 'out' ? 'selected' : ''}>Stok Habis</option>
-                <option value="ok" ${stockPosStatusFilter === 'ok' ? 'selected' : ''}>Stok Aman</option>
-                <option value="expiring" ${stockPosStatusFilter === 'expiring' ? 'selected' : ''}>Expired / ≤30 Hari</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div class="flex items-center gap-2">
-              <span class="font-semibold text-slate-600">Format Cetak:</span>
-              <select id="sp-format" onchange="stockPosFormat=this.value;" class="px-2.5 py-1.5 rounded-lg border border-slate-200 font-semibold">
-                <option value="a4" ${stockPosFormat === 'a4' ? 'selected' : ''}>Kertas A4 / Laporan</option>
-                <option value="80mm" ${stockPosFormat === '80mm' ? 'selected' : ''}>Thermal 80mm</option>
-                <option value="58mm" ${stockPosFormat === '58mm' ? 'selected' : ''}>Thermal 58mm</option>
-              </select>
-            </div>
-            ${currentUser && currentUser.role !== 'Kasir' ? `
-              <label class="flex items-center gap-1.5 text-slate-700 cursor-pointer">
-                <input id="sp-inc-cost" type="checkbox" ${stockPosIncludeCost ? 'checked' : ''} onchange="stockPosIncludeCost=this.checked; refreshStockPositionPreview();" class="rounded" />
-                <span>Tampilkan HPP & Nilai HPP</span>
-              </label>
-            ` : ''}
-          </div>
-
-          <div id="sp-preview-box" class="border border-slate-200 rounded-xl overflow-hidden max-h-64 overflow-y-auto"></div>
-
-          <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
-            <button type="button" onclick="exportStockPositionCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
-              <i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV
-            </button>
-            <button type="button" onclick="printStockPosition(document.getElementById('sp-format')?.value || stockPosFormat)" class="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold cursor-pointer">
-              <i class="fa-solid fa-print mr-1"></i>Cetak Posisi Stok
-            </button>
-          </div>
-        </div>
-      `;
-      openModal('Cetak Posisi Stok', html, 'max-w-3xl');
-      refreshStockPositionPreview();
-    }
-
-    function refreshStockPositionPreview() {
-      const box = document.getElementById('sp-preview-box');
-      if (!box) return;
-      const rows = getStockPositionRows();
-      const showCost = Boolean(currentUser && currentUser.role !== 'Kasir' && stockPosIncludeCost);
-
-      if (rows.length === 0) {
-        box.innerHTML = `<div class="p-8 text-center text-slate-400">Tidak ada produk sesuai filter.</div>`;
-        return;
-      }
-
-      box.innerHTML = `
-        <table class="w-full text-left text-[11px]">
-          <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] sticky top-0">
-            <tr>
-              <th class="px-3 py-2">SKU</th>
-              <th class="px-3 py-2">Produk</th>
-              <th class="px-3 py-2 text-center">Stok</th>
-              <th class="px-3 py-2 text-right">Harga Jual</th>
-              ${showCost ? `<th class="px-3 py-2 text-right">Nilai HPP</th>` : ''}
-              <th class="px-3 py-2 text-center">Status</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            ${rows.slice(0, 100).map(r => `
-              <tr>
-                <td class="px-3 py-1.5 font-mono text-slate-500">${escapeHtml(r.sku)}</td>
-                <td class="px-3 py-1.5 font-semibold text-slate-800">${escapeHtml(r.name)}</td>
-                <td class="px-3 py-1.5 text-center font-bold">${r.stock} ${escapeHtml(r.unit)}</td>
-                <td class="px-3 py-1.5 text-right">${rp(r.sellPrice)}</td>
-                ${showCost ? `<td class="px-3 py-1.5 text-right text-slate-600">${rp(r.costValue)}</td>` : ''}
-                <td class="px-3 py-1.5 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${r.status === 'out' ? 'bg-red-100 text-red-700' : r.status === 'low' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${r.statusLabel}</span></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
-    }
-
-    function printStockPosition(format = 'a4') {
-      const rows = getStockPositionRows();
-      if (rows.length === 0) {
-        showToast('Tidak ada data posisi stok untuk dicetak.', 'warning');
-        return;
-      }
-
-      const showCost = Boolean(currentUser && currentUser.role !== 'Kasir' && stockPosIncludeCost);
-      const totalQty = rows.reduce((s, r) => s + r.stock, 0);
-      const totalCostVal = rows.reduce((s, r) => s + r.costValue, 0);
-      const totalSellVal = rows.reduce((s, r) => s + r.sellValue, 0);
-      const filterDesc = `Kategori: ${stockPosCategoryFilter === 'all' ? 'Semua' : stockPosCategoryFilter} • Status: ${stockPosStatusFilter}`;
-
-      if (format === '58mm' || format === '80mm') {
-        const area = document.getElementById('print-receipt-area');
-        const widthMm = format === '80mm' ? '80mm' : '58mm';
-        const innerWidthMm = widthMm === '58mm' ? '54mm' : '74mm';
-        applyPrintPageSize(widthMm, innerWidthMm);
-        area.innerHTML = `
-          <div style="text-align:center; margin-bottom:6px;">
-            <div style="font-size:13px; font-weight:bold;">${escapeHtml(state.settings.storeName)}</div>
-            <div style="font-size:10px; font-weight:bold;">POSISI STOK (${escapeHtml(format.toUpperCase())})</div>
-            <div style="font-size:9px;">${formatDateTime(new Date().toISOString())}</div>
-          </div>
-          <div style="border-top:1px dashed #000; border-bottom:1px dashed #000; padding:4px 0; font-size:9px;">
-            ${rows.map(r => `
-              <div style="margin-bottom:3px;">
-                <div style="font-weight:bold;">${escapeHtml(r.name)}</div>
-                <div style="display:flex; justify-content:space-between;">
-                  <span>${r.stock} ${escapeHtml(r.unit)} (${escapeHtml(r.statusLabel)})</span>
-                  <span>${rp(r.sellPrice)}</span>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-          <div style="padding-top:4px; font-size:9.5px;">
-            <div>Total SKU: <strong>${rows.length}</strong></div>
-            <div>Total Unit: <strong>${totalQty.toLocaleString('id-ID')}</strong></div>
-            <div>Nilai Jual: <strong>${rp(totalSellVal)}</strong></div>
-            ${showCost ? `<div>Nilai HPP: <strong>${rp(totalCostVal)}</strong></div>` : ''}
-          </div>
-        `;
-        triggerReceiptPrint();
-        return;
-      }
-
-      const area = document.getElementById('print-report-area');
-      area.innerHTML = `
-        <div style="margin-bottom:14px; border-bottom:2px solid #0f172a; padding-bottom:8px; display:flex; justify-content:space-between; align-items:flex-end;">
-          <div>
-            <div style="font-size:17px; font-weight:800;">${escapeHtml(state.settings.storeName)} — Laporan Posisi Stok</div>
-            <div style="font-size:11px; color:#475569;">${escapeHtml(state.settings.storeAddress)}</div>
-            <div style="font-size:10px; color:#64748b; margin-top:2px;">${escapeHtml(filterDesc)}</div>
-          </div>
-          <div style="text-align:right; font-size:10px; color:#475569;">
-            <div>Dicetak: ${formatDateTime(new Date().toISOString())}</div>
-            <div>Oleh: ${escapeHtml(currentUser?.name || '-')}</div>
-          </div>
-        </div>
-        <table style="width:100%; border-collapse:collapse; font-size:10px;">
-          <thead>
-            <tr style="background:#f1f5f9;">
-              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">SKU</th>
-              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Nama Produk</th>
-              <th style="border:1px solid #cbd5e1; padding:6px; text-align:left;">Kategori</th>
-              <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Stok</th>
-              <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Min.</th>
-              <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Harga Jual</th>
-              ${showCost ? `<th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">HPP</th><th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Nilai HPP</th>` : ''}
-              <th style="border:1px solid #cbd5e1; padding:6px; text-align:right;">Nilai Jual</th>
-              <th style="border:1px solid #cbd5e1; padding:6px; text-align:center;">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map(r => `
-              <tr>
-                <td style="border:1px solid #cbd5e1; padding:5px; font-family:monospace;">${escapeHtml(r.sku)}</td>
-                <td style="border:1px solid #cbd5e1; padding:5px; font-weight:600;">${escapeHtml(r.name)}</td>
-                <td style="border:1px solid #cbd5e1; padding:5px;">${escapeHtml(r.category)}</td>
-                <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; font-weight:700;">${r.stock} ${escapeHtml(r.unit)}</td>
-                <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${r.minStock}</td>
-                <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(r.sellPrice)}</td>
-                ${showCost ? `<td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(r.costPrice)}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(r.costValue)}</td>` : ''}
-                <td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">${rp(r.sellValue)}</td>
-                <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; font-weight:700;">${escapeHtml(r.statusLabel)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-          <tfoot>
-            <tr style="background:#f8fafc; font-weight:800;">
-              <td colspan="3" style="border:1px solid #cbd5e1; padding:6px;">TOTAL (${rows.length} SKU)</td>
-              <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${totalQty.toLocaleString('id-ID')}</td>
-              <td style="border:1px solid #cbd5e1; padding:6px;"></td>
-              <td style="border:1px solid #cbd5e1; padding:6px;"></td>
-              ${showCost ? `<td style="border:1px solid #cbd5e1; padding:6px;"></td><td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(totalCostVal)}</td>` : ''}
-              <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${rp(totalSellVal)}</td>
-              <td style="border:1px solid #cbd5e1; padding:6px;"></td>
-            </tr>
-          </tfoot>
-        </table>
-      `;
-      document.body.classList.add('printing-report');
-      setTimeout(() => {
-        window.print();
-        document.body.classList.remove('printing-report');
-      }, 200);
-    }
-
-    function exportStockPositionCSV() {
-      const rows = getStockPositionRows();
-      if (rows.length === 0) {
-        showToast('Tidak ada data posisi stok untuk diekspor.', 'warning');
-        return;
-      }
-      const showCost = Boolean(currentUser && currentUser.role !== 'Kasir' && stockPosIncludeCost);
-      const header = showCost
-        ? ['SKU', 'Nama Produk', 'Kategori', 'Stok', 'Satuan', 'Batas Min', 'HPP', 'Harga Jual', 'Nilai HPP', 'Nilai Jual', 'Expired', 'Status']
-        : ['SKU', 'Nama Produk', 'Kategori', 'Stok', 'Satuan', 'Batas Min', 'Harga Jual', 'Nilai Jual', 'Expired', 'Status'];
-      const csvRows = rows.map(r => showCost
-        ? [r.sku, r.name, r.category, r.stock, r.unit, r.minStock, r.costPrice, r.sellPrice, r.costValue, r.sellValue, r.expiryDate, r.statusLabel]
-        : [r.sku, r.name, r.category, r.stock, r.unit, r.minStock, r.sellPrice, r.sellValue, r.expiryDate, r.statusLabel]
-      );
-      const csv = [header, ...csvRows]
-        .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `posisi_stok_${todayISO()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('CSV Posisi Stok berhasil diunduh.', 'success');
-    }
 </script>
 
 </body>
