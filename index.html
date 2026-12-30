@@ -185,16 +185,24 @@
     }
 
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       html,
       body {
         background: #fff !important;
+        color: #000 !important;
         margin: 0 !important;
         padding: 0 !important;
-        width: 58mm !important;
         height: auto !important;
         min-height: 0 !important;
-        overflow: hidden !important;
+        overflow: visible !important;
       }
+      .no-print {
+        display: none !important;
+      }
+      /* Mode Cetak Struk (58mm / 80mm) */
       body.printing-receipt {
         margin: 0 !important;
         padding: 0 !important;
@@ -207,42 +215,48 @@
       body.printing-receipt #print-receipt-area {
         display: block !important;
         position: static !important;
-        width: 54mm !important;
-        max-width: 54mm !important;
+        width: 100% !important;
+        max-width: 100% !important;
         margin: 0 !important;
-        padding: 1mm 2mm 2mm 2mm !important;
+        padding: 2mm 1.5mm !important;
         box-sizing: border-box !important;
         background: #fff !important;
         color: #000 !important;
         font-family: 'Courier New', Courier, monospace !important;
-        font-size: 10.5px !important;
-        line-height: 1.25 !important;
+        font-size: 12.5px !important;
+        font-weight: 700 !important;
+        line-height: 1.35 !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
-      body.printing-receipt #print-receipt-area img {
-        max-height: 36px !important;
-        max-width: 110px !important;
+      body.printing-receipt #print-receipt-area * {
+        color: #000 !important;
       }
-      body.printing-report #app-shell,
-      body.printing-report #auth-screen,
-      body.printing-report #modal-overlay,
-      body.printing-report #toast-container,
-      body.printing-report #print-receipt-area,
-      body.printing-report .no-print {
+      body.printing-receipt #print-receipt-area img {
+        max-height: 44px !important;
+        max-width: 130px !important;
+        filter: grayscale(100%) contrast(180%);
+      }
+      /* Mode Cetak Laporan / Slip / Berita Acara (Kertas Penuh) */
+      body.printing-report > *:not(#print-report-area) {
         display: none !important;
       }
       body.printing-report #print-report-area {
         display: block !important;
         position: static !important;
         width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 10mm !important;
+        box-sizing: border-box !important;
         background: #fff !important;
         color: #000 !important;
-        padding: 16px !important;
-        font-family: 'Inter', sans-serif !important;
+        font-family: 'Inter', Arial, sans-serif !important;
+        font-size: 11pt !important;
+        line-height: 1.4 !important;
       }
-      .no-print {
-        display: none !important;
+      body.printing-report #print-report-area * {
+        color: #000 !important;
       }
     }
   
@@ -2092,6 +2106,7 @@ let reportStockCardPage = 1;
         document.head.appendChild(dynPage);
       }
 
+      const fontSize = widthMm === '80mm' ? '13.5px' : '12.5px';
       const pageSizeRule = heightMm ? `${widthMm} ${heightMm}mm` : `${widthMm}`;
       dynPage.textContent = `
         @media print {
@@ -2099,15 +2114,10 @@ let reportStockCardPage = 1;
             size: ${pageSizeRule};
             margin: 0mm !important;
           }
-          html, body.printing-receipt {
-            width: ${widthMm} !important;
-            ${heightMm ? `height: ${heightMm}mm !important;` : ''}
-            margin: 0 !important;
-            padding: 0 !important;
-          }
           body.printing-receipt #print-receipt-area {
             width: ${innerWidthMm} !important;
             max-width: ${innerWidthMm} !important;
+            font-size: ${fontSize} !important;
           }
         }
       `;
@@ -4350,10 +4360,7 @@ function exportOpnameCSV() {
             <div class="flex flex-col sm:flex-row gap-2">
               <div class="relative flex-1">
                 <i class="fa-solid fa-barcode text-slate-400 absolute left-3 top-2.5 text-sm"></i>
-                <input type="text" id="gr-barcode-input"
-                  onkeydown="handleGrBarcodeKey(event)"
-                  placeholder="Scan barcode USB/HID lalu tekan Enter (otomatis tambah/qty draft)..."
-                  class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                
               </div>
               <button type="button" onclick="toggleGrCameraScanner(null)"
                 class="px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
@@ -9713,7 +9720,82 @@ function initDeliBarcodeScanner() {
       };
     }
 
-        initStorageAndAuth();
+        
+function openTransactionDetailModal(txId) {
+  const tx = (state.transactions || []).find(t => String(t.id) === String(txId) || String(t.invoiceNo) === String(txId));
+  if (!tx) {
+    if (typeof showToast === 'function') showToast('Transaksi tidak ditemukan.', 'warning');
+    return;
+  }
+
+  const items = Array.isArray(tx.items) ? tx.items : [];
+  const payments = Array.isArray(tx.payments) ? tx.payments : [];
+  const profit = (Number(tx.total) || 0) - (Number(tx.totalCost) || 0);
+  const esc = typeof escapeHtml === 'function' ? escapeHtml : (s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+  const fmtMoney = typeof rp === 'function' ? rp : (n => 'Rp ' + Number(n || 0).toLocaleString('id-ID'));
+  const fmtDt = typeof formatDateTime === 'function' ? formatDateTime : (d => d || '-');
+
+  const html = `
+    <div class="space-y-4 text-xs">
+      <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div><span class="text-slate-500">No. Struk:</span><div class="font-bold text-slate-900">${esc(tx.invoiceNo || tx.id)}</div></div>
+        <div><span class="text-slate-500">Tanggal:</span><div class="font-semibold">${esc(fmtDt(tx.date))}</div></div>
+        <div><span class="text-slate-500">Kasir:</span><div>${esc(tx.cashierName || '-')}</div></div>
+        <div><span class="text-slate-500">Pembayaran:</span><div>${esc(payments.map(p => `${p.method} (${fmtMoney(p.amount)})`).join(', ') || tx.paymentMethod || '-')}</div></div>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase text-[10px]">
+            <tr>
+              <th class="px-3 py-2">Item</th>
+              <th class="px-3 py-2 text-center">Qty</th>
+              <th class="px-3 py-2 text-right">Harga</th>
+              <th class="px-3 py-2 text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${items.map(i => {
+              const lineTotal = (Number(i.price) || 0) * (Number(i.qty) || 0) - (Number(i.discount) || 0);
+              return `
+                <tr>
+                  <td class="px-3 py-2 font-semibold">${esc(i.name)}</td>
+                  <td class="px-3 py-2 text-center">${i.qty} ${esc(i.unit || '')}</td>
+                  <td class="px-3 py-2 text-right">${fmtMoney(i.price)}</td>
+                  <td class="px-3 py-2 text-right font-bold">${fmtMoney(lineTotal)}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+        <div class="flex justify-between"><span>Subtotal</span><span class="font-semibold">${fmtMoney(tx.subtotal ?? tx.total)}</span></div>
+        ${(Number(tx.globalDiscount) || 0) > 0 ? `<div class="flex justify-between text-amber-700"><span>Diskon Struk</span><span>-${fmtMoney(tx.globalDiscount)}</span></div>` : ''}
+        ${(Number(tx.pointDiscount) || 0) > 0 ? `<div class="flex justify-between text-brand-700"><span>Tukar Poin</span><span>-${fmtMoney(tx.pointDiscount)}</span></div>` : ''}
+        <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-1 border-t border-slate-200"><span>Total</span><span>${fmtMoney(tx.total)}</span></div>
+        <div class="flex justify-between text-[11px] text-emerald-700"><span>Kembalian</span><span>${fmtMoney(tx.change || 0)}</span></div>
+        <div class="flex justify-between text-[11px] text-slate-500"><span>Est. Laba Item</span><span>${fmtMoney(profit)}</span></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="if (typeof closeModal === 'function') closeModal(); if (typeof printReceipt === 'function') printReceipt((state.transactions || []).find(x => String(x.id) === '${esc(tx.id)}'));"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold cursor-pointer">
+          <i class="fa-solid fa-print mr-1"></i>Cetak Ulang Struk
+        </button>
+        <button type="button" onclick="if (typeof closeModal === 'function') closeModal();" class="px-3.5 py-2 rounded-xl border border-slate-200 font-semibold cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  `;
+  if (typeof openModal === 'function') {
+    openModal(`Detail Transaksi (${tx.invoiceNo || tx.id})`, html, 'max-w-xl');
+  }
+}
+
+initStorageAndAuth();
   </script>
 
 <script>
