@@ -663,7 +663,61 @@ html.wa-bg #main-content {
   }
 }
 
-  </style>
+  
+/* === WINDOWS 3.1 CLASSIC THEME (ENHANCED) === */
+html.win31 .win31-titlebar,
+html.win31 #modal-card > div:first-child,
+html.win31 #auth-screen .bg-gradient-to-r {
+  background: linear-gradient(90deg, #000080 0%, #1034a6 100%) !important;
+  color: #ffffff !important;
+  border-bottom: 2px solid #808080 !important;
+}
+html.win31 #sidebar-nav button.bg-brand-50,
+html.win31 #sidebar-nav button[aria-current="page"],
+html.win31 .nav-item.active {
+  background-color: #000080 !important;
+  color: #ffffff !important;
+  box-shadow: inset 1px 1px 0 #4d79ff, inset -1px -1px 0 #000040 !important;
+}
+html.win31 #sidebar-nav button.bg-brand-50 i,
+html.win31 #sidebar-nav button[aria-current="page"] i {
+  color: #ffffff !important;
+}
+html.win31 .badge,
+html.win31 [class*="rounded-full"] {
+  border-radius: 0 !important;
+}
+html.win31 input[type="checkbox"],
+html.win31 input[type="radio"] {
+  accent-color: #000080 !important;
+  box-shadow: none !important;
+}
+html.win31 .bg-brand-500,
+html.win31 .bg-brand-600 {
+  background-color: #000080 !important;
+  color: #ffffff !important;
+}
+html.win31 tbody tr:hover td {
+  background-color: #e6ecff !important;
+  color: #000000 !important;
+}
+html.win31 ::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+html.win31 ::-webkit-scrollbar-track {
+  background: #c0c0c0;
+  border-left: 1px solid #808080;
+}
+html.win31 ::-webkit-scrollbar-thumb {
+  background: #c0c0c0;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+}
+
+</style>
 </head>
 <body class="antialiased bg-slate-200 text-slate-900">
   <div id="wa-wallpaper-bg" class="wa-wallpaper-layer" aria-hidden="true"></div>
@@ -692,6 +746,7 @@ html.wa-bg #main-content {
     <button onclick="toggleTheme()" title="Ganti Tema (Dark/Light)" class="fixed top-4 right-4 w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-sm text-slate-600 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer z-30">
       <i id="theme-toggle-icon-auth" class="fa-solid fa-moon text-sm"></i>
     </button>
+          <button onclick="toggleWin31()" title="Tema Windows 3.1" class="w-9 h-9 border border-slate-300 bg-slate-100 text-slate-800 flex items-center justify-center cursor-pointer"><i id="win31-toggle-icon-auth" class="fa-solid fa-window-restore text-sm"></i></button>
 
     <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-brand-100 overflow-hidden">
       <div class="bg-gradient-to-r from-brand-500 to-brand-600 px-8 py-7 text-white text-center relative overflow-hidden">
@@ -834,6 +889,7 @@ html.wa-bg #main-content {
           <button onclick="toggleTheme()" id="theme-toggle-btn" title="Ganti Tema (Dark/Light)" class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer">
             <i id="theme-toggle-icon" class="fa-solid fa-moon text-sm"></i>
           </button>
+          <button onclick="toggleWin31()" title="Tema Windows 3.1" class="w-9 h-9 border border-slate-300 bg-slate-100 text-slate-800 flex items-center justify-center cursor-pointer"><i id="win31-toggle-icon" class="fa-solid fa-window-restore text-sm"></i></button>
           <button onclick="navigateTo('pos')" class="px-3.5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
             <i class="fa-solid fa-cash-register"></i>
             <span class="hidden sm:inline">Buka Kasir</span>
@@ -4110,7 +4166,92 @@ function exportOpnameCSV() {
             td { border: 1px solid #cbd5e1; padding: 5px 8px; }
             .meta { font-weight: bold; background: #fff7ed; }
             .total { font-weight: bold; background: #e2e8f0; }
-          </style>
+          
+/* === WINDOWS 3.1 CLASSIC THEME === */
+html.win31 body {
+  background-color: #008080 !important;
+  color: #000000 !important;
+  font-family: 'MS Sans Serif', Tahoma, 'Inter', sans-serif !important;
+}
+html.win31 #app-shell,
+html.win31 #auth-screen,
+html.win31 #main-content {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html.win31 .wa-wallpaper-layer,
+html.win31 #app-shell::before,
+html.win31 #auth-screen::before {
+  display: none !important;
+}
+html.win31 .bg-white,
+html.win31 .bg-slate-50,
+html.win31 .bg-slate-50\/60,
+html.win31 .bg-slate-50\/70,
+html.win31 .bg-slate-100,
+html.win31 #sidebar,
+html.win31 header,
+html.win31 #modal-card {
+  background-color: #c0c0c0 !important;
+  color: #000000 !important;
+  border-radius: 0 !important;
+  border: 2px solid #dfdfdf !important;
+  box-shadow:
+    inset -1px -1px 0 #000000,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #808080,
+    2px 2px 0 rgba(0, 0, 0, 0.35) !important;
+}
+html.win31 #auth-screen .bg-gradient-to-r,
+html.win31 #modal-card > div:first-child {
+  background: linear-gradient(90deg, #000080 0%, #1034a6 100%) !important;
+  color: #ffffff !important;
+  border-radius: 0 !important;
+  border-bottom: 2px solid #808080 !important;
+}
+html.win31 button,
+html.win31 .rounded-xl,
+html.win31 .rounded-2xl,
+html.win31 .rounded-lg {
+  border-radius: 0 !important;
+}
+html.win31 button:not(:disabled) {
+  border-top: 2px solid #ffffff !important;
+  border-left: 2px solid #ffffff !important;
+  border-right: 2px solid #404040 !important;
+  border-bottom: 2px solid #404040 !important;
+}
+html.win31 button:active:not(:disabled) {
+  border-top: 2px solid #404040 !important;
+  border-left: 2px solid #404040 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+}
+html.win31 input,
+html.win31 select,
+html.win31 textarea,
+html.win31 table {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-radius: 0 !important;
+  border-top: 2px solid #808080 !important;
+  border-left: 2px solid #808080 !important;
+  border-right: 2px solid #ffffff !important;
+  border-bottom: 2px solid #ffffff !important;
+  box-shadow: none !important;
+}
+html.win31 thead {
+  background-color: #c0c0c0 !important;
+  color: #000000 !important;
+}
+html.win31 .text-brand-600,
+html.win31 .text-brand-700,
+html.win31 .text-emerald-600,
+html.win31 .text-blue-600,
+html.win31 .text-red-600 {
+  color: #000080 !important;
+}
+</style>
         </head>
         <body>
           <table>
@@ -10483,6 +10624,47 @@ initStorageAndAuth();
   __dspObs.observe(document.documentElement, { childList: true, subtree: true });
 })();
 
+
+const WIN31_KEY = 'deorange_win31_theme';
+
+function applyWin31(enabled) {
+  const html = document.documentElement;
+  if (enabled) {
+    html.classList.remove('dark', 'retro', 'wa-bg');
+    html.classList.add('win31');
+  } else {
+    html.classList.remove('win31');
+  }
+  ['win31-toggle-icon', 'win31-toggle-icon-auth'].forEach(id => {
+    const icon = document.getElementById(id);
+    if (icon) {
+      icon.className = enabled ? 'fa-solid fa-desktop text-sm' : 'fa-solid fa-window-restore text-sm';
+    }
+  });
+  if (!enabled) {
+    try {
+      if (localStorage.getItem('deorange_retro_theme') === '1') html.classList.add('retro');
+      if (localStorage.getItem('deorange_wa_bg') === '1') html.classList.add('wa-bg');
+    } catch (_) {}
+  }
+  try { localStorage.setItem(WIN31_KEY, enabled ? '1' : '0'); } catch (_) {}
+}
+
+function toggleWin31() {
+  const next = !document.documentElement.classList.contains('win31');
+  applyWin31(next);
+  if (typeof showToast === 'function') {
+    showToast(next ? 'Tema Windows 3.1 aktif.' : 'Tema Windows 3.1 dimatikan.', 'info');
+  }
+}
+
+function initWin31() {
+  let saved = false;
+  try { saved = localStorage.getItem(WIN31_KEY) === '1'; } catch (_) {}
+  applyWin31(saved);
+}
+
+if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initWin31); } else { initWin31(); }
 </script>
 </body>
 </html>
