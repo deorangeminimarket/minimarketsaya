@@ -10222,5 +10222,267 @@ initStorageAndAuth();
 })();
 </script>
 
+
+<script>
+
+// === v24 Patch: Laporan Posisi Stok Detail (Saldo Awal, Penerimaan, Pengeluaran, Saldo Akhir + CSV) ===
+(function() {
+  function __parseTs(iso, isEnd) {
+    if (!iso) return isEnd ? Infinity : -Infinity;
+    const s = String(iso).trim();
+    const d = new Date(s.length <= 10 ? (s + (isEnd ? 'T23:59:59' : 'T00:00:00')) : s);
+    const t = d.getTime();
+    return Number.isFinite(t) ? t : (isEnd ? Infinity : -Infinity);
+  }
+
+  window.getDetailedStockMovementRows = function(dateFrom = '', dateTo = '', category = 'all', status = 'all', sortBy = 'category') {
+    const fromTs = dateFrom ? __parseTs(dateFrom, false) : -Infinity;
+    const toTs = dateTo ? __parseTs(dateTo, true) : Infinity;
+    const inRange = (iso) => {
+      const t = __parseTs(iso, false);
+      return Number.isFinite(t) && t >= fromTs && t <= toTs;
+    };
+    const minDefault = (typeof state !== 'undefined' && state.settings && state.settings.lowStockThreshold != null)
+      ? Number(state.settings.lowStockThreshold) : 5;
+
+    let rows = ((typeof state !== 'undefined' && state.products) ? state.products : []).map(p => {
+      const currentStock = Number(p.stock) || 0;
+      const costPrice = Number(p.costPrice) || 0;
+      const sellPrice = Number(p.price) || 0;
+      const minStock = Number(p.minStock ?? minDefault) || 0;
+      let receiptIn = 0;
+      let issueOut = 0;
+
+      ((state.goodsReceipts) || []).filter(gr => inRange(gr.date)).forEach(gr => {
+        (gr.items || []).forEach(it => {
+          if (it.productId === p.id) receiptIn += Number(it.qty) || 0;
+        });
+      });
+
+      ((state.purchaseOrders) || []).filter(po => inRange(po.date)).forEach(po => {
+        if (po.productId === p.id) receiptIn += Number(po.qtyAdded) || 0;
+      });
+
+      ((state.transactions) || []).filter(tx => tx.sourceType !== 'service' && inRange(tx.date)).forEach(tx => {
+        (tx.items || []).forEach(it => {
+          if (it.productId === p.id) issueOut += Number(it.qty) || 0;
+        });
+      });
+
+      ((state.damagedGoods) || []).filter(dg => inRange(dg.date)).forEach(dg => {
+        if (dg.productId === p.id) issueOut += Number(dg.qty) || 0;
+      });
+
+      ((state.stockOpnames) || []).filter(op => inRange(op.date)).forEach(op => {
+        if (op.productId !== p.id) return;
+        const diff = Number(op.diff) || 0;
+        if (diff > 0) receiptIn += diff;
+        if (diff < 0) issueOut += Math.abs(diff);
+      });
+
+      const endingStock = currentStock;
+      const openingStock = endingStock - receiptIn + issueOut;
+      const stockStatus = endingStock <= 0 ? 'Habis' : (endingStock <= minStock ? 'Menipis' : 'Aman');
+
+      return {
+        id: p.id,
+        sku: p.sku || '-',
+        name: p.name || '-',
+        category: p.category || 'Umum',
+        unit: p.baseUnit || 'Pcs',
+        openingStock,
+        receiptIn,
+        issueOut,
+        endingStock,
+        minStock,
+        stockStatus,
+        costPrice,
+        sellPrice,
+        endingCostValue: endingStock * costPrice,
+        endingSellValue: endingStock * sellPrice
+      };
+    });
+
+    if (category && category !== 'all') {
+      rows = rows.filter(r => r.category === category);
+    }
+    if (status && status !== 'all') {
+      rows = rows.filter(r => r.stockStatus === status);
+    }
+
+    rows.sort((a, b) => {
+      if (sortBy === 'name') return a.name.localeCompare(b.name, 'id');
+      if (sortBy === 'stock_asc') return a.endingStock - b.endingStock;
+      if (sortBy === 'stock_desc') return b.endingStock - a.endingStock;
+      if (sortBy === 'value_desc') return b.endingCostValue - a.endingCostValue;
+      return a.category.localeCompare(b.category, 'id') || a.name.localeCompare(b.name, 'id');
+    });
+
+    return rows;
+  };
+
+  window.exportDetailedStockPositionCSV = function(dateFrom = '', dateTo = '') {
+    const rows = window.getDetailedStockMovementRows(dateFrom, dateTo);
+    const headers = ['SKU', 'Produk', 'Kategori', 'Satuan', 'Saldo Awal', 'Penerimaan', 'Pengeluaran', 'Saldo Akhir', 'Status', 'HPP', 'Nilai HPP Akhir', 'Nilai Jual Akhir'];
+    const csvLines = [headers.join(',')];
+    rows.forEach(r => {
+      const vals = [r.sku, r.name, r.category, r.unit, r.openingStock, r.receiptIn, r.issueOut, r.endingStock, r.stockStatus, r.costPrice, r.endingCostValue, r.endingSellValue]
+        .map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"');
+      csvLines.push(vals.join(','));
+    });
+    const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `posisi-stok-detail-${dateFrom || 'awal'}-${dateTo || (typeof todayISO === 'function' ? todayISO() : 'hari-ini')}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    if (typeof showToast === 'function') showToast('CSV posisi stok detail berhasil diunduh.');
+  };
+
+  window.printDetailedStockPosition = function(dateFrom = '', dateTo = '', category = 'all', status = 'all', sortBy = 'category') {
+    const rows = window.getDetailedStockMovementRows(dateFrom, dateTo, category, status, sortBy);
+    if (!rows.length) {
+      if (typeof showToast === 'function') showToast('Tidak ada data stok untuk dicetak.', 'warning');
+      return;
+    }
+    const area = document.getElementById('print-report-area');
+    if (!area) return;
+
+    const esc = (s) => (typeof escapeHtml === 'function') ? escapeHtml(String(s ?? '')) : String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmtRp = (n) => (typeof rp === 'function') ? rp(n) : ('Rp ' + Number(n || 0).toLocaleString('id-ID'));
+    const endDateLabel = dateTo || (typeof todayISO === 'function' ? todayISO() : new Date().toISOString().slice(0, 10));
+
+    const sumOpen = rows.reduce((s, r) => s + r.openingStock, 0);
+    const sumIn = rows.reduce((s, r) => s + r.receiptIn, 0);
+    const sumOut = rows.reduce((s, r) => s + r.issueOut, 0);
+    const sumEnd = rows.reduce((s, r) => s + r.endingStock, 0);
+    const sumVal = rows.reduce((s, r) => s + r.endingCostValue, 0);
+    const sumSell = rows.reduce((s, r) => s + r.endingSellValue, 0);
+
+    area.innerHTML = `
+      <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:800;">${esc((state.settings && state.settings.storeName) || 'DeOrange Minimarket')} — Laporan Posisi Stok Detail</div>
+        <div style="font-size:11px;color:#475569;">${esc((state.settings && state.settings.storeAddress) || '')} • Periode: ${esc(dateFrom || 'Awal')} s/d ${esc(endDateLabel)} • Kategori: ${esc(category)} • Status: ${esc(status)}</div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10px;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">SKU</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">Produk</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:left;">Kategori</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Saldo Awal</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Penerimaan</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Pengeluaran</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Saldo Akhir</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Nilai HPP Akhir</th>
+            <th style="border:1px solid #cbd5e1;padding:5px;text-align:right;">Nilai Jual Akhir</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:4px;font-family:monospace;">${esc(r.sku)}</td>
+              <td style="border:1px solid #cbd5e1;padding:4px;font-weight:600;">${esc(r.name)}</td>
+              <td style="border:1px solid #cbd5e1;padding:4px;">${esc(r.category)}</td>
+              <td style="border:1px solid #cbd5e1;padding:4px;text-align:right;">${r.openingStock} ${esc(r.unit)}</td>
+              <td style="border:1px solid #cbd5e1;padding:4px;text-align:right;color:#047857;">+${r.receiptIn}</td>
+              <td style="border:1px solid #cbd5e1;padding:4px;text-align:right;color:#b91c1c;">-${r.issueOut}</td>
+              <td style="border:1px solid #cbd5e1;padding:4px;text-align:right;font-weight:700;">${r.endingStock} ${esc(r.unit)}</td>
+              <td style="border:1px solid #cbd5e1;padding:4px;text-align:right;">${fmtRp(r.endingCostValue)}</td>
+              <td style="border:1px solid #cbd5e1;padding:4px;text-align:right;">${fmtRp(r.endingSellValue)}</td>
+            </tr>
+          `).join('')}
+          <tr style="background:#f8fafc;font-weight:800;">
+            <td colspan="3" style="border:1px solid #cbd5e1;padding:5px;text-align:right;">TOTAL</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">${sumOpen}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;color:#047857;">+${sumIn}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;color:#b91c1c;">-${sumOut}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">${sumEnd}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">${fmtRp(sumVal)}</td>
+            <td style="border:1px solid #cbd5e1;padding:5px;text-align:right;">${fmtRp(sumSell)}</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+    document.body.classList.add('printing-report');
+    setTimeout(() => {
+      window.print();
+      document.body.classList.remove('printing-report');
+    }, 180);
+  };
+
+  window.openDetailedStockPositionModal = function() {
+    if (typeof openModal !== 'function') return;
+    const today = (typeof todayISO === 'function') ? todayISO() : new Date().toISOString().slice(0, 10);
+    const categories = ['all', ...((state && state.categories) || [])];
+    openModal('Laporan Posisi Stok Detail (Saldo Awal • Masuk • Keluar • Saldo Akhir)', `
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Tanggal Mulai</label>
+            <input id="dsp-from" type="date" value="${today.slice(0, 8)}01" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Tanggal Akhir</label>
+            <input id="dsp-to" type="date" value="${today}" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Kategori</label>
+            <select id="dsp-cat" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+              ${categories.map(c => `<option value="${c}">${c === 'all' ? 'Semua Kategori' : c}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Status Stok</label>
+            <select id="dsp-status" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+              <option value="all">Semua Status</option>
+              <option value="Aman">Aman</option>
+              <option value="Menipis">Menipis</option>
+              <option value="Habis">Habis</option>
+            </select>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+          Saldo Awal dihitung otomatis dari rekonsiliasi mundur (Saldo Akhir − Penerimaan + Pengeluaran) pada rentang tanggal terpilih.
+        </div>
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
+          <button type="button" onclick="exportDetailedStockPositionCSV(document.getElementById('dsp-from').value, document.getElementById('dsp-to').value)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">
+            <i class="fa-solid fa-file-csv mr-1"></i>Ekspor CSV Detail
+          </button>
+          <button type="button" onclick="printDetailedStockPosition(document.getElementById('dsp-from').value, document.getElementById('dsp-to').value, document.getElementById('dsp-cat').value, document.getElementById('dsp-status').value)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer">
+            <i class="fa-solid fa-print mr-1"></i>Cetak Posisi Stok Detail
+          </button>
+        </div>
+      </div>
+    `, 'max-w-xl');
+  };
+
+  function injectStockDetailButton() {
+    const targets = document.querySelectorAll('button[onclick*="openPrintStockPositionModal()"]');
+    targets.forEach(btn => {
+      if (btn.dataset.dspInjected) return;
+      btn.dataset.dspInjected = '1';
+      const detailBtn = document.createElement('button');
+      detailBtn.type = 'button';
+      detailBtn.onclick = () => window.openDetailedStockPositionModal();
+      detailBtn.className = 'px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap';
+      detailBtn.innerHTML = '<i class="fa-solid fa-arrows-left-right"></i>Posisi Stok Detail';
+      btn.insertAdjacentElement('afterend', detailBtn);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectStockDetailButton);
+  } else {
+    injectStockDetailButton();
+  }
+  const __dspObs = new MutationObserver(injectStockDetailButton);
+  __dspObs.observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+</script>
 </body>
 </html>
